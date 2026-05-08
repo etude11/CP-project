@@ -1,0 +1,671 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% === THEME & COLOR ===
+\usetheme[progressbar=frametitle, numbering=fraction, block=transparent]{metropolis}
+\usefonttheme{serif}
+
+\definecolor{forest}{RGB}{0, 100, 60}
+\definecolor{cream}{RGB}{250, 250, 248}
+\definecolor{charcoal}{RGB}{50, 50, 50}
+\definecolor{accent}{RGB}{90, 140, 120}
+
+\setbeamercolor{background canvas}{bg=cream}
+\setbeamercolor{frametitle}{bg=accent, fg=cream}
+\setbeamercolor{title separator}{fg=accent}
+\setbeamercolor{progress bar}{fg=accent}
+\setbeamercolor{alerted text}{fg=forest}
+\setbeamercolor{normal text}{fg=charcoal}
+\setbeamercolor{block title}{fg=accent}
+\setbeamercolor{block body}{bg=cream} % Keep blocks transparent
+
+% === PACKAGES ===
+\usepackage{amsmath}
+\usepackage{mathtools} % For \DeclarePairedDelimiter
+\usepackage{booktabs} % For nice tables
+\usepackage{graphicx}
+
+% === TITLE INFO ===
+\title{Hyperbolic Confidence: Geometry Gives You Certainty for Free}
+\subtitle{A Functional Analytic View of Hierarchical Embeddings}
+\author{Krish Pandya \quad Vignesh Vembar}
+\date{} % No date
+
+% === MACROS ===
+\newcommand{\B}{\mathbb{B}}
+\newcommand{\R}{\mathbb{R}}
+\DeclarePairedDelimiter{\norm}{\|}{\|} % Correct norm command
+\DeclareMathOperator{\arcosh}{arcosh}
+\DeclareMathOperator{\artanh}{artanh} % Use arctanh
+
+% Custom interpretation box
+\newcommand{\interpret}[1]{%
+  \vspace{0.2cm}%
+  {\small\textcolor{accent}{\textit{#1}}}%
+}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: TITLE
+% ============================================================================
+\begin{frame}[plain]
+\maketitle
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: The Problem
+% ============================================================================
+\begin{frame}{The Problem: Euclidean Space is "Flat"}
+Imagine embedding a "tree" of concepts (e.g., \textit{Animal $\to$ Mammal $\to$ Dog $\to$ Terrier}).
+
+In standard Euclidean space ($\R^n$):
+\begin{itemize}
+    \item A "dog" and a "Terrier" are just two points.
+    \item How do you enforce that "dog" is the parent of "Terrier"?
+    \item How do you show "Terrier" is more \alert{specific} than "animal"?
+    \item All points are "equal." There is no built-in notion of hierarchy.
+\end{itemize}
+
+\metroset{block=fill}
+\begin{block}{What Goes Wrong?}
+\begin{itemize}
+    \item \alert{No natural limit:} A vector can have infinite norm.
+    \item \alert{Wasted space:} Most of the infinite space is "empty."
+    \item \alert{Poor capacity:} To fit a tree, you need exponentially more dimensions.
+    \item \alert{No geometric meaning:} Distance doesn't encode "specificity."
+\end{itemize}
+\end{block}
+
+\interpret{Euclidean geometry doesn't "know" about hierarchies. We have to force it with loss functions.}
+
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: The Hyperbolic Solution
+% ============================================================================
+\begin{frame}{The Hyperbolic Solution: A Continuous Tree}
+Hyperbolic geometry is naturally curved. Think of it as:
+\begin{itemize}
+    \item \alert{Origin (Center)} = Root of the tree. Maximal \alert{generality}.
+    \item \alert{Boundary (Edge)} = Leaves of the tree. Maximal \alert{specificity}.
+    \item \alert{Distance} = How "different" two concepts are.
+\end{itemize}
+
+\metroset{block=fill}
+\begin{block}{Key Intuition}
+As you move toward the boundary, space expands exponentially. A tiny Euclidean step near the edge means a \alert{huge} jump in hyperbolic distance.
+\end{block}
+
+\interpret{The geometry itself encodes hierarchy. Specific concepts live near the edge, general concepts live near the center.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: The Poincaré Ball: Our Playground
+% ============================================================================
+\begin{frame}{The Poincaré Ball: Our Base Manifold}
+We work inside the unit disk (or sphere in $n$ dimensions):
+\[
+\B^n = \{x \in \R^n : \norm{x}_2 < 1\}
+\]
+
+
+\begin{columns}
+\begin{column}{0.5\textwidth}
+    \textbf{Visualization:}
+    \begin{itemize}
+        \item \alert{Center (0):} "Entity", "Animal"
+        \item \alert{Midway ($r=0.5$):} "Dog", "Cat"
+        \item \alert{Near Edge ($r=0.9$):} "Terrier"
+        \item \alert{Edge ($r=1$):} "Your specific dog, Fido" (asymptotic, never reached)
+    \end{itemize}
+\end{column}
+\begin{column}{0.5\textwidth}
+    % use ./poincare.svg
+    \includegraphics[width=\textwidth, height=5cm, keepaspectratio]{./Poincare.png}
+
+\end{column}
+\end{columns}
+
+\interpret{Everything lives inside this ball. The "magic" isn't the ball itself, but the ruler we use to measure distance.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5: The Hyperbolic "Ruler"
+% ============================================================================
+\begin{frame}{The Hyperbolic Ruler (Metric)}
+The distance between two points $x$ and $y$ is:
+\[
+d_{\B}(x,y) = \arcosh\!\left(1 + \frac{2\norm{x-y}_2^2}{(1-\norm{x}_2^2)(1-\norm{y}_2^2)}\right)
+\]
+\metroset{block=fill}
+\begin{block}{What this means}
+The denominator $(1-\norm{x}_2^2)$ \alert{explodes} as $\norm{x}_2 \to 1$.
+\begin{itemize}
+    \item A tiny step from $r=0.1$ to $r=0.2$ is a small distance.
+    \item A tiny step from $r=0.98$ to $r=0.99$ is a \alert{massive} distance.
+\end{itemize}
+\end{block}
+
+\interpret{The space "stretches" exponentially as you get closer to the boundary.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: The "Real" Magic: The Metric Tensor
+% ============================================================================
+\begin{frame}{The Metric Tensor and the Hyperbolic Distance}
+The Poincaré ball is not flat each point $x$ has its own local geometry.
+
+\metroset{block=fill}
+\begin{block}{Local Geometry (Metric Tensor)}
+The infinitesimal distance is defined by a position-dependent inner product:
+\[
+g_x(u, v) = \lambda_x^2 \langle u, v \rangle_{\R^n}, \quad 
+\lambda_x = \frac{2}{1 - \|x\|^2}.
+\]
+This defines how to measure lengths of small vectors $dx$ at $x$:
+\[
+ds^2 = g_x(dx, dx) = \left(\frac{2}{1 - \|x\|^2}\right)^2 \|dx\|^2.
+\]
+\end{block}
+
+\metroset{block=fill}
+\begin{block}{Global Distance}
+Integrating the local metric along the shortest path $\gamma$ between $x$ and $y$ gives:
+\[
+d_{\B}(x, y) = \inf_{\gamma} \int_\gamma \sqrt{g_{\gamma(t)}(\dot{\gamma}(t), \dot{\gamma}(t))}\, dt
+= \arcosh\!\left(1 + \frac{2\|x - y\|^2}{(1 - \|x\|^2)(1 - \|y\|^2)}\right).
+\]
+\end{block}
+
+\interpret{The metric tensor $g_x$ defines the local ruler. Integrating that ruler along geodesics gives the global distance $d_\B(x, y)$.}
+\end{frame}
+
+% The metric tensor is what actually defines how space bends and stretches. This heatmap shows how much each point inside the Poincaré disk is locally 
+% scaled by the factor λ(x) = 2 / (1 - ||x||²). Near the center, space behaves normally—moving a bit means moving a bit. But near the edge, the same tiny 
+% Euclidean step corresponds to a huge hyperbolic distance. The black circle is infinity in this geometry. So this one object, gₓ, is our local ruler, our 
+% definition of angles and lengths, and the reason hyperbolic space encodes hierarchy. Everything we compute later—distance, gradient, curvature—comes 
+% from this single definition.
+
+
+% ============================================================================
+% SLIDE 7: The Functional Analysis View
+% ============================================================================
+\begin{frame}{The Functional Analysis View}
+
+\begin{itemize}
+    \item The manifold $\B^n$ is NOT a Hilbert space.
+    \item BUT... at every point $x \in \B^n$, the \textit{tangent space} $T_x\B^n$ (the space of all possible "velocity" vectors at $x$) is a vector space.
+    \item The metric tensor $g_x$ defines an inner product on this tangent space:
+    \[
+    \langle u, v \rangle_x \coloneqq g_x(u, v) = \left(\frac{2}{1-\norm{x}_2^2}\right)^2 \langle u, v \rangle_{\R^n}
+    \]
+\end{itemize}
+\metroset{block=fill}
+\begin{block}{The Core Insight}
+Every tangent space $(T_x\B^n, \langle \cdot, \cdot \rangle_x)$ is a \textit{local Hilbert space}.
+\end{block}
+
+\interpret{A hyperbolic neural net isn't computing in one space. It's hopping between different Hilbert spaces at every step. \cite{ganea2018}}
+
+\end{frame}
+
+% ============================================================================
+% SLIDE 8: Fixing "Confidence" (Part 1)
+% ============================================================================
+\begin{frame}{Confidence}
+
+\metroset{block=fill}
+
+\begin{block}{1. Specificity (Hierarchical Level)}
+This is just the distance from the origin. It's a geometric prior.
+\(
+S(x) \coloneqq \|x\|_2
+\)
+\begin{itemize}
+    \item $S(0) \to 0 \implies$ Maximal Generality ("Animal")
+    \item $S(x) \to 1 \implies$ Maximal Specificity ("Terrier")
+\end{itemize}
+\end{block}
+
+\metroset{block=fill}
+\begin{block}{2. Discriminative Confidence (Classification)}
+This is the distance from a decision boundary:
+\[
+\text{Conf}(x \in C_1) \propto d_{\mathbb{B}}(x, \text{Boundary}_{C_1, C_2})
+\]
+This measures “how sure are you that this is a Terrier and not a Beagle?”
+\end{block}
+
+\begin{alertblock}{Interpretation}
+Our “free lunch” comes from \alert{Specificity}, $S(x)$.  
+This is what the geometry gives us for free as a structural prior.
+\end{alertblock}
+
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: Visualizing Specificity S(x)
+% ============================================================================
+\begin{frame}{Visualizing Specificity $S(x)$}
+\begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.6\textwidth}
+        The network’s job is to \alert{learn} to place embeddings $x$ at the correct “specificity” $\|x\|_2$ that is, how far each concept sits from the origin.
+
+        \vspace{0.3cm}
+        \begin{itemize}
+            \item “Animal” (very general) sits near $r = 0.1$.
+            \item “Dog” (moderate specificity) around $r = 0.5$.
+            \item “Terrier” (very specific) near $r = 0.9$.
+        \end{itemize}
+
+        \vspace{0.3cm}
+        \metroset{block=fill}
+        \begin{block}{Interpretation}
+        Specificity $S(x)$ acts as a geometric prior: points near the center are general concepts, and points near the edge are specific. The geometry encodes hierarchy before learning even starts.
+        \end{block}
+    \end{column}
+
+    \begin{column}{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./specificity_ring.png}
+        \vspace{0.2cm}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10: Tangent, Cotangent, Vectors and Covectors
+% ============================================================================
+% Figure source: https://math.stackexchange.com/questions/3708990/does-smooth-manifold-implies-unique-tangent-space-at-each-point
+\begin{frame}{Tangent, Cotangent, and Duality}
+Every point $x$ on a manifold has two associated linear spaces.
+
+\metroset{block=fill}
+\begin{block}{Tangent Space $T_x\B^n$}
+The tangent space is the set of all possible \alert{directions of motion} through $x$.  
+Each element $v \in T_x\B^n$ is a \textbf{vector} :- it represents an infinitesimal displacement or velocity at $x$.
+
+\[
+T_x\B^n = \text{Span}\!\left\{\frac{\partial}{\partial x_1}, \dots, \frac{\partial}{\partial x_n}\right\}
+\]
+
+Locally, this space behaves like $\R^n$; we can add vectors and scale them.
+\end{block}
+
+\metroset{block=fill}
+\begin{block}{Cotangent Space $T_x^*\B^n$}
+The cotangent space is the set of all \alert{linear functionals} on $T_x\B^n$:
+\[
+T_x^*\B^n = \{\alpha : T_x\B^n \to \R \mid \alpha \text{ is linear}\}.
+\]
+Each element $\alpha \in T_x^*\B^n$ is a \textbf{covector} :- it takes a direction $v$ and outputs a scalar $\alpha(v)$, which you can think of as a rate of change.
+\end{block}
+
+
+\end{frame}
+
+% ============================================================================
+% SLIDE 11: Vector-Covector Identification
+% ============================================================================
+\begin{frame}{Vector-Covector Identification}
+\metroset{block=fill}
+\begin{block}{Euclidean Identification}
+In flat Euclidean space with the dot product $\langle \cdot, \cdot \rangle$,  
+every covector $\alpha$ can be represented by a unique vector $w$ such that
+\[
+\alpha(v) = \langle w, v \rangle.
+\]
+This means $T_x\R^n$ and $T_x^*\R^n$ are \alert{isomorphic}: we can treat gradients and directions as the same object.
+But on a curved manifold, this identification depends on the metric $g_x$.
+\end{block}
+
+\interpret{Vectors live in $T_x\B^n$ (move). Covectors live in $T_x^*\B^n$ (measure). In Euclidean space they coincide via the dot product, but curvature breaks that symmetry.}
+\end{frame}
+
+
+% ============================================================================
+% SLIDE 12: The Gradient: Where is it?
+% ============================================================================
+\begin{frame}{The Gradient: Where is it?}
+When we take a derivative of a scalar function $L$, what we actually get is not a direction but a measurement rule.
+
+\begin{enumerate}
+    \item We compute a loss $L(x)$.
+    \item The differential $dL$ tells us how $L$ changes for any infinitesimal motion $v$:
+    \[
+    dL(v) = \text{rate of change of }L\text{ along }v.
+    \]
+    \item This $dL$ is a \alert{covector} :- a linear functional that lives in the cotangent space $T_x^*\B^n$.
+    \item It measures slopes, but it does not point anywhere. To get an actual \alert{update direction}, we must convert it into a vector in $T_x\B^n$ using the metric tensor.
+\end{enumerate}
+
+\metroset{block=fill}
+\begin{block}{The Issue}
+The differential $dL$ lives in the cotangent space (the space of measurements),  
+but gradient descent needs a direction in the tangent space (the space of motion).
+\end{block}
+
+\interpret{The metric tensor provides the bridge it converts the measuring tool $dL$ into a true direction vector $\nabla_{\B}L$.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 13: The Riesz Isomorphism
+% ============================================================================
+\begin{frame}{The Riesz Isomorphism}
+
+\begin{columns}[T, totalwidth=\textwidth]
+    % --- LEFT COLUMN: TEXT ---
+    \begin{column}{0.58\textwidth}
+
+        In any Hilbert space, every linear functional (covector) corresponds uniquely to a vector via the inner product:
+        \[
+        \alpha(v) = \langle w, v \rangle_x
+        \]
+        This defines a one-to-one isomorphism between the tangent and cotangent spaces:
+        \[
+        (\cdot)^\sharp : T_x^*\mathbb{B}^n \longrightarrow T_x\mathbb{B}^n
+        \]
+        On our manifold, this map is given by the inverse metric tensor:
+        \[
+        g_x^{-1} = \left(\frac{1 - \|x\|_2^2}{2}\right)^2 I
+        \]
+
+    \end{column}
+
+    % --- RIGHT COLUMN: FIGURE ---
+    \begin{column}{0.42\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./co-tangent.png}
+
+        {\scriptsize
+        In the \textbf{tangent space}, we use $\partial_{x^i}$ to denote \textit{directional derivatives}:- operators that act on functions to describe how they change.\\[2pt]
+        In the \textbf{cotangent space}, we use $dx^i$ to denote \textit{differentials}:- linear forms that act on tangent vectors to measure those changes.\\[2pt]
+        The Riesz isomorphism (via the metric $g_x$) provides a bridge between them, identifying vectors and covectors:
+        
+        $v^\flat = g_x(v, \cdot), \qquad \alpha^\sharp = g_x^{-1}(\alpha, \cdot).$
+        }
+    \end{column}
+\end{columns}
+
+\interpret{The metric $g_x$ provides the mapping between measurement and direction the essence of the Riesz isomorphism.}
+\end{frame}
+
+
+
+% ============================================================================
+% SLIDE 14: The Correct Gradient
+% ============================================================================
+\begin{frame}{The Correct Gradient}
+
+\begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{1.0\textwidth}
+        The \alert{Riemannian gradient} is the Riesz representation of the differential $dL$.
+
+        \[
+        \nabla_{\B} L = (dL)^\sharp = g_x^{-1} \nabla L.
+        \]
+        Substituting our metric:
+        \[
+        \nabla_{\B} L = \left(\frac{1 - \|x\|_2^2}{2}\right)^2 \nabla L.
+        \]
+
+        \vspace{0.2cm}
+        \metroset{block=fill}
+        \begin{block}{Why this matters}
+            \begin{itemize}
+                \item The Riemannian gradient isn’t a trick it’s the formal geometric definition.
+                \item The scaling factor $\left(\frac{1 - \|x\|_2^2}{2}\right)^2$ comes directly from curvature.
+                \item The space itself damps gradients near the boundary  a built-in regularizer.
+            \end{itemize}
+        \end{block}
+    \end{column}
+\end{columns}
+
+\interpret{The manifold’s metric turns raw measurement into motion converting loss differentials into geometric updates.}
+\end{frame}
+
+
+% ============================================================================
+% SLIDE 15: Nature's Learning Rate Scheduler
+% ============================================================================
+\begin{frame}{Nature's Learning Rate Scheduler}
+
+\begin{columns}
+    \begin{column}{0.6\textwidth}
+        Let's look at the scaling factor \( f(r) = \left(\frac{1 - r^2}{2}\right)^2 \):
+        \begin{itemize}
+            \item \alert{Near Center ($r=0.1$):} \( f(0.1) \approx (0.495)^2 \approx 0.245 \)
+            \item \alert{Midway ($r=0.7$):} \( f(0.7) \approx (0.255)^2 \approx 0.065 \)
+            \item \alert{Near Edge ($r=0.95$):} \( f(0.95) \approx (0.048)^2 \approx 0.0023 \)
+        \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+        \centering
+        \vspace{0.1cm}
+        \includegraphics[width=\textwidth]{./damping_riesz.png}
+    \end{column}
+\end{columns}
+
+\metroset{block=fill}
+\begin{block}{The Impact}
+The model \alert{naturally “freezes”} embeddings as they become more specific (closer to the edge).
+\begin{itemize}
+    \item General concepts (“Animal”) can move quickly.
+    \item Specific concepts (“Terrier”) are “stuck in the mud,” preventing them from being ruined by general updates.
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+
+% ============================================================================
+% SLIDE 16: Capacity: Exponential Volume
+% ============================================================================
+\begin{frame}{Capacity: Exponential Volume}
+Why can hyperbolic space fit trees so well?
+
+The volume of a ball of radius $r$ in $n$ dimensions:
+
+\begin{columns}
+
+\begin{column}{0.6\textwidth}
+\begin{itemize}
+    \item \alert{Euclidean:} \(V_E(r) \sim r^n\) (Polynomial growth)
+    \item \alert{Hyperbolic:} \(V_H(r) \sim e^{(n-1)r}\) (Exponential growth)
+\end{itemize}
+
+\metroset{block=fill}
+\begin{block}{What this means}
+In hyperbolic space, the “amount of room” available grows exponentially with the radius.
+\begin{itemize}
+    \item A tree’s number of leaves also grows exponentially with its depth.
+    \item \alert{The geometry matches the data structure.}
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.4\textwidth}
+\centering
+\includegraphics[width=\textwidth]{./nickel2017.png}
+
+\interpret{This is why hyperbolic embeddings can achieve tiny distortion for massive trees, even in very low dimensions \cite{nickel2017poincare}.}
+\end{column}
+
+\end{columns}
+\end{frame}
+
+
+% ============================================================================
+% SLIDE 17: Geodesic Separation
+% ============================================================================
+\begin{frame}{Geodesic Separation}
+In Euclidean space, two parallel lines stay the same distance apart.
+
+In hyperbolic space, two "parallel" geodesics (shortest paths) diverge \alert{exponentially}.
+
+\metroset{block=fill}
+\begin{block}{Margin Amplification}
+This means that two different sub-trees (e.g., "Dogs" and "Cats") are naturally pushed apart with an exponential force.
+\begin{itemize}
+    \item Euclidean margin: $d \sim t \cdot d_0$
+    \item Hyperbolic margin: $d \sim e^t \cdot d_0$
+\end{itemize}
+\end{block}
+
+\interpret{The geometry does the work of separating your classes for you.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 18: Operator Norms
+% ============================================================================
+\begin{frame}{Operator Norms}
+What is a neural network "layer" in this view?
+\(
+y = f(x)
+\)
+The "Jacobian" (differential) of this layer, $df_x$, is a linear operator that maps between two different Hilbert spaces:
+\[
+df_x : (T_x\B^n, g_x) \to (T_y\B^m, g_y)
+\]
+\metroset{block=fill}
+\begin{block}{The FA Connection}
+The stability and generalization of the network are controlled by the operator norm of $df_x$.
+\[
+\norm{df_x}_{x \to y} = \sup_{u \in T_x\B^n, \norm{u}_x=1} \norm{df_x(u)}_y
+\]
+This norm is itself a function of $x$ (and thus $S(x)$). The geometry naturally regularizes the Lipschitz constant of the network.
+\end{block}
+
+\interpret{This is the deep reason: the geometry controls the local operator norms of the network, providing adaptive regularization.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 19: How Contrastive Loss Works
+% ============================================================================
+\begin{frame}{How Contrastive Loss Works}
+We use the same loss, but with our hyperbolic "ruler" $d_{\B}$.
+\[
+\mathcal{L} = \sum_{i} \log \frac{e^{-d_{\B}(z_i, z_p)/\tau}}{\sum_{a} e^{-d_{\B}(z_i, z_a)/\tau}}
+\]
+\metroset{block=fill}
+\begin{block}{Why It's Better}
+\begin{itemize}
+    \item The loss function "sees" the exponential distances.
+    \item Pushing "Terrier" ($r=0.9$) away from "Beagle" ($r=0.9$) creates a \alert{huge} loss.
+    \item Pushing "Dog" ($r=0.5$) away from "Cat" ($r=0.5$) creates a \alert{smaller} loss.
+    \item The model learns to use the "room" near the boundary for fine-grained separation, and the "room" near the center for coarse separation.
+\end{itemize}
+\end{block}
+\end{frame}
+
+% ============================================================================
+% SLIDE 20: Euclidean vs. Hyperbolic 
+% ============================================================================
+\begin{frame}{Euclidean vs. Hyperbolic}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Property} & \textbf{Euclidean ($\R^n$)} & \textbf{Hyperbolic ($\B^n$, $K=-1$)} \\
+\midrule
+Hierarchy Prior & None (Flat) & \alert{Geometric ($S(x) = \norm{x}_2$)} \\
+Volume Growth & $V(r) \sim r^n$ (Polynomial) & \alert{$V(r) \sim e^{(n-1)r}$ (Exponential)} \\
+Margin Growth & Linear: $d \sim t$ & \alert{Exponential: $d \sim e^{t}$} \\
+Gradient Scaling & None (Constant) & \alert{Automatic: $(\frac{1-r^2}{2})^2$} \\
+Regularization & Manual (Weight Decay) & \alert{Geometric (via Riesz)} \\
+Local Math & Single Hilbert Space & \alert{Family of Hilbert Spaces} \\
+\bottomrule
+\end{tabular}
+
+\interpret{Every "problem" in Euclidean space that requires a hyperparameter becomes a \textit{geometric constant} in hyperbolic space.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 20: Survey Results: Real-World Benefits
+% ============================================================================
+\begin{frame}{Survey Results: Where This Actually Helps}
+From Mettes et al. (2023) and Peng et al. (2021) \cite{mettes2023hyperbolic, peng2021hyperbolic}.:
+
+\metroset{block=fill}
+\begin{block}{Reported Improvements}
+\begin{itemize}
+    \item \alert{Out-of-distribution detection:} 5-15\% AUROC gain (OOD points land near center $\to$ low $S(x)$)
+    \item \alert{Few-shot learning:} 3-8\% accuracy boost
+    \item \alert{Uncertainty quantification:} Better calibration \textit{without} temperature tuning
+    \item \alert{Hierarchical classification:} Parent-child consistency enforced by $S(x)$
+    \item \alert{Low-dimensional:} Works well at embedding dims 16-32 (vs 128+ for $\R^n$)
+\end{itemize}
+\end{block}
+
+\interpret{All benefits stem from the metric properties, not architectural complexity.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 22: The Complete  Mechanism
+% ============================================================================
+\begin{frame}{The Complete  Mechanism}
+\metroset{block=fill}
+\begin{block}{From Metric to "Confidence": The Full Story}
+\begin{enumerate}
+    \item \alert{Local Hilbert Structure:} The metric $g_x$ defines a unique Hilbert space $(T_x\B^n, \langle \cdot, \cdot \rangle_x)$ at every point $x$.
+    \item \alert{Specificity Prior:} The network learns to map concepts to $x$, where $S(x) = \norm{x}_2$ is a geometric prior for specificity.
+    \item \alert{Riesz Isomorphism:} The gradient $\nabla L$ (a covector) is mapped to the update vector $\nabla_{\B} L$ via $g_x^{-1}$.
+    \item \alert{Geometric Damping:} This map $g_x^{-1}$ is the scaling factor $\left(\frac{1-S(x)^2}{2}\right)^2$, automatically "freezing" specific embeddings.
+    \item \alert{Exponential Capacity:} Volume $V(r) \sim e^r$ matches the exponential growth of tree-like data.
+\end{enumerate}
+\end{block}
+
+\alert{Result:} Functional analysis provides the machinery; hyperbolic geometry provides the constants.
+\end{frame}
+
+% ============================================================================
+% SLIDE 23: Key Takeaways
+% ============================================================================
+\begin{frame}{Key Takeaways}
+\metroset{block=fill}
+\begin{block}{What To take Home}
+\begin{enumerate}
+    \item \alert{Exponential geometry:} Hyperbolic space grows like $e^r$, matching tree data.
+    \item \alert{Two "Confidences":} Specificity $S(x) = \norm{x}_2$ is the "free" geometric prior.
+    \item \alert{Automatic Regularization:} The gradient is defined to be $\nabla_{\B} L = (\frac{1-r^2}{2})^2 \nabla L$. This is not a hack.
+    \item \alert{Functional Analytic:} The "magic" is just FA applied to the collection of local Hilbert spaces on the tangent bundle.
+\end{enumerate}
+\end{block}
+
+\alert{Core Principle:} Let the metric do the work.
+\end{frame}
+
+% ============================================================================
+% SLIDE 24: Run the Notebook!
+% ============================================================================
+\begin{frame}{Run the Notebook!}
+
+
+Try out the interactive Jupyter notebook prepared for some concepts,
+
+\begin{center}
+Thank you for your attention :D\\
+\end{center}
+
+\end{frame}
+
+% ============================================================================
+% SLIDE 23: References
+% ============================================================================
+% \begin{frame}[allowframebreaks]{References}
+% \small
+% \begin{itemize}
+    % \item Mettes, P., Ghadimi Atigh, M., Keller-Ressel, M., Gu, J., \& Yeung, S. (2023). \textit{Hyperbolic Deep Learning in Computer Vision: A Survey}. IJCV.
+    % \item Peng, W., et al. (2021). \textit{Hyperbolic Deep Neural Networks: A Survey}. IEEE TPAMI.
+    % \item[\cite{ganea2018}] Ganea, O., Bécigneul, G., \& Hofmann, T. (2018). \textit{Hyperbolic Neural Networks}. NeurIPS.
+    % \item Nickel, M., \& Kiela, D. (2017). \textit{Poincaré Embeddings for Learning Hierarchical Representations}. NeurIPS.
+    % \item Chami, I., et al. (2020). \textit{From Trees to Continuous Embeddings and Back: Hyperbolic Hierarchical Clustering}. NeurIPS.
+    % \item Ermolov, A., et al. (2022). \textit{Hyperbolic Vision Transformers: Combining Improvements in Metric Learning}. CVPR.
+    % \item Khrulkov, V., et al. (2020). \textit{Hyperbolic Image Embeddings}. CVPR.
+    % \item \textbf{For the math:} See any standard text on Riemannian Geometry, e.g., Do Carmo, or Lee's "Riemannian Manifolds."
+% \end{itemize}
+% \end{frame}
+
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{hyperbolic}
+\end{document}

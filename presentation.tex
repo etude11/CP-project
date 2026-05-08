@@ -1,0 +1,658 @@
+% ============================================================================
+%  The Sweet Spot of Surprisal -- Beamer Presentation
+%  Computational Psycholinguistics, IIIT Hyderabad
+%  Compile: xelatex (3 passes)
+% ============================================================================
+\documentclass[aspectratio=169, 10pt]{beamer}
+\usefonttheme{professionalfonts}
+
+\usetheme[progressbar=frametitle, numbering=fraction, block=fill]{metropolis}
+
+\usepackage{fontspec}
+\newfontfamily\headerfont{Roboto}[
+    BoldFont={Roboto},
+    BoldFeatures={FakeBold=3}
+]
+\setsansfont{Segoe UI}
+\setmainfont{Segoe UI}
+\setbeamerfont{frametitle}{family=\headerfont, series=\bfseries}
+\setbeamerfont{framesubtitle}{family=\headerfont, series=\bfseries}
+\setbeamerfont{section title}{family=\headerfont, series=\bfseries}
+
+\definecolor{headerbg}{HTML}{243642}
+\definecolor{bodybg}{HTML}{F8F6F2}
+
+\colorlet{white}{bodybg}
+\colorlet{gray}{headerbg!50!bodybg}
+\colorlet{steelblue}{headerbg!80!bodybg}
+\colorlet{iceblue}{bodybg}
+\colorlet{darknavy}{headerbg}
+\colorlet{neutral}{headerbg!60!bodybg}
+\colorlet{posgreen}{headerbg}
+\colorlet{conred}{headerbg!40!bodybg}
+\colorlet{slidecanvas}{bodybg}
+
+\setbeamercolor{background canvas}{bg=bodybg}
+\setbeamercolor{frametitle}{bg=headerbg, fg=bodybg}
+\setbeamercolor{title separator}{fg=headerbg}
+\setbeamercolor{progress bar}{fg=headerbg, bg=bodybg}
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{alerted text}{fg=headerbg}
+\setbeamercolor{block title}{fg=bodybg, bg=headerbg}
+\setbeamercolor{block body}{bg=headerbg!10!bodybg, fg=black}
+\setbeamercolor{block title alerted}{fg=bodybg, bg=headerbg}
+\setbeamercolor{block body alerted}{bg=headerbg!10!bodybg, fg=black}
+\setbeamercolor{block title example}{fg=bodybg, bg=headerbg}
+\setbeamercolor{block body example}{bg=headerbg!10!bodybg, fg=black}
+\setbeamercolor{itemize item}{fg=black}
+\setbeamercolor{enumerate item}{fg=black}
+
+\newcommand{\pos}[1]{\textbf{#1}}
+\newcommand{\con}[1]{\textbf{#1}}
+\newcommand{\HL}[1]{\textbf{#1}}
+\newcommand{\ntr}[1]{#1}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ---- Block padding override ------------------------------------------------
+\makeatletter
+\setbeamertemplate{block begin}{%
+  \begin{beamercolorbox}[sep=0.5em, colsep*=0.15em, center]{block title}%
+    \usebeamerfont*{block title}\insertblocktitle%
+  \end{beamercolorbox}%
+  \nointerlineskip%
+  \begin{beamercolorbox}[sep=0.5em, colsep*=0.15em, vmode]{block body}%
+    \centering\usebeamerfont{block body}%
+}
+\setbeamertemplate{block end}{%
+  \end{beamercolorbox}%
+  \vspace{0.20em}%
+}
+\setbeamertemplate{block alerted begin}{%
+  \begin{beamercolorbox}[sep=0.5em, colsep*=0.15em, center]{block title alerted}%
+    \usebeamerfont*{block title alerted}\insertblocktitle%
+  \end{beamercolorbox}%
+  \nointerlineskip%
+  \begin{beamercolorbox}[sep=0.5em, colsep*=0.15em, vmode]{block body alerted}%
+    \centering\usebeamerfont{block body alerted}%
+}
+\setbeamertemplate{block alerted end}{%
+  \end{beamercolorbox}%
+  \vspace{0.20em}%
+}
+\setbeamertemplate{block example begin}{%
+  \begin{beamercolorbox}[sep=0.5em, colsep*=0.15em, center]{block title example}%
+    \usebeamerfont*{block title example}\insertblocktitle%
+  \end{beamercolorbox}%
+  \nointerlineskip%
+  \begin{beamercolorbox}[sep=0.5em, colsep*=0.15em, vmode]{block body example}%
+    \centering\usebeamerfont{block body example}%
+}
+\setbeamertemplate{block example end}{%
+  \end{beamercolorbox}%
+  \vspace{0.20em}%
+}
+\makeatother
+% ---------------------------------------------------------------------------
+
+\title{The Sweet Spot of Surprisal}
+\subtitle{How Model Scale, Structural Grammars, and Contextual Entropy\\
+          Affect Reading Time Predictions}
+\author{Krish Jalan \quad Manasi Mundada}
+\institute{IIIT Hyderabad \quad Computational Psycholinguistics}
+\date{}
+
+% ============================================================================
+\begin{document}
+% ============================================================================
+
+% ---------------------------------------------------------------------------
+% SLIDE 1 -- TITLE
+% ---------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % Dark navy top half
+    \fill[headerbg] (current page.north west)
+                    rectangle
+                    ([yshift=-0.50\paperheight] current page.north east);
+    % Thin transition strip
+    \fill[headerbg!40!bodybg]
+      ([yshift=-0.50\paperheight] current page.north west)
+      rectangle
+      ([yshift=-0.52\paperheight] current page.north east);
+    % Title block centered inside dark section
+    \node[anchor=center, text width=0.85\paperwidth, align=center]
+      at ([yshift=-0.25\paperheight] current page.north) {%
+        {\color{bodybg}\fontsize{17}{22}\selectfont\bfseries
+          The Sweet Spot of Surprisal}\\[0.55em]
+        {\color{bodybg}\fontsize{9}{13}\selectfont
+          How Model Scale, Structural Grammars, and Contextual Entropy\\[0.12em]
+          Affect Reading Time Predictions}
+      };
+    % Author block centered inside cream section
+    \node[anchor=center, text width=0.85\paperwidth, align=center]
+      at ([yshift=-0.74\paperheight] current page.north) {%
+        {\color{headerbg}\normalsize\bfseries
+          Krish Jalan \enspace\textbar\enspace Manasi Mundada}\\[0.35em]
+        {\color{headerbg!60!bodybg}\small
+          IIIT Hyderabad \enspace\textbullet\enspace Computational Psycholinguistics}
+      };
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 2 -- THE CORE QUESTION
+% ---------------------------------------------------------------------------
+\begin{frame}{The Core Question}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      {\large Surprising words slow readers down.}\\[0.7em]
+      {\normalsize Which model predicts that slowdown best?}\\[1.1em]
+      \begin{alertblock}{}
+        \small\bfseries The answer: not the biggest one.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.018\textwidth}
+      \centering
+      \textcolor{headerbg!30!bodybg}{\rule{0.7pt}{4.6cm}}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{\small Surprisal}
+        \[S(w_t) = -\log_2 P(w_t \mid w_{<t})\]
+        \vspace{-0.3em}
+        \footnotesize More unexpected $\rightarrow$ longer reading time
+      \end{block}
+      \vspace{0.4em}
+      \begin{block}{\small Contextual Entropy}
+        \[H_t = -\!\sum_{w} P(w \mid w_{<t})\log_2 P(w \mid w_{<t})\]
+        \vspace{-0.3em}
+        \footnotesize Uncertainty about what comes next
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 3 -- PROJECT ROADMAP (FIXED)
+% ---------------------------------------------------------------------------
+\begin{frame}{Project Roadmap}
+  \centering
+  \vspace{1.5em}
+  \begin{tikzpicture}[x=1.1cm, y=1cm]
+
+    % ---- Draw the Base Connection Line ----
+    \draw[line width=3pt, headerbg!15] (0.5,0) -- (10.5,0);
+    \draw[line width=3pt, headerbg] (0.5,0) -- (7.16,0); % Progress line
+
+    % ---- Phase data: xpos / phase label / subtitle / done / last ----
+    \foreach \x/\phase/\sub/\done/\last in {
+      0.5/Scaling Effect/{GPT-2 Small, Medium, XL}/1/0,
+      3.83/Entropy + Spillover/{Contextual entropy, Spillover}/1/0,
+      7.16/Grammar vs Neural/{PCFG structural surprisal}/1/0,
+      10.5/Cross-Corpus + Embeddings/{Dundee Corpus, Embeddings}/0/1%
+    }{
+      
+      % Status-based colors
+      \ifnum\done=1
+        \def\maincol{headerbg}
+        \def\bgcol{headerbg}
+        \def\textcol{headerbg}
+        \def\glyph{\checkmark}
+      \else
+        \def\maincol{headerbg!30!bodybg}
+        \def\bgcol{bodybg}
+        \def\textcol{headerbg!50!bodybg}
+        \def\glyph{\dots}
+      \fi
+
+      % The Vertical "Connector"
+      \draw[line width=1.5pt, \maincol] (\x, 0) -- (\x, 0.4);
+
+      % The Milestone Circle
+      \filldraw[fill=\bgcol, draw=\maincol, line width=1.5pt] 
+        (\x,0) circle (0.28cm);
+      
+      % Icon/Status inside circle
+      \ifnum\done=1
+        \node[white, font=\tiny\bfseries] at (\x,0) {\glyph};
+      \else
+        \node[headerbg!60!bodybg, font=\small\bfseries, yshift=1pt] at (\x,0) {\glyph};
+      \fi
+
+      % Top Label (Phase Title)
+      \node[anchor=south, align=center, text width=2.5cm, font=\small\bfseries, text=\textcol] 
+        at (\x, 0.5) {\phase};
+
+      % Bottom Label (Details)
+      \node[anchor=north, align=center, text width=2.8cm, font=\fontsize{7}{9}\selectfont, text=black!70] 
+        at (\x, -0.4) {\sub};
+        
+      % "In Progress" Badge for Phase 4 (Fixed integer check)
+      \ifnum\last=1
+         \node[anchor=north, font=\tiny\bfseries, text=headerbg!60!bodybg, yshift=-1.8em] 
+         at (\x, -0.4) {IN PROGRESS};
+      \fi
+    }
+
+  \end{tikzpicture}
+
+  \vspace{2em}
+  \begin{itemize}
+      \item[] \small \textcolor{headerbg}{\textbf{Current Status:}} Completed Phase 3; results indicate neural dominance over sparse PCFG.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 4 -- PHASE 1: METHODOLOGY
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 1: Methodology}
+  \begin{block}{\small Research Question}
+    \small Does surprisal predict self-paced RTs, and does predictive power scale monotonically with model size?
+  \end{block}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Data}\\[0.4em]
+      We use the \HL{Natural Stories Corpus}: self-paced reading times for 10,256 tokens across 10 stories.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Surprisal Extraction}\\[0.4em]
+      Ran GPT-2 Small (117M), Medium (345M), and XL (1.5B) on the corpus to extract per-word surprisal.\\[0.7em]
+      \textbf{Model Fit}\\[0.4em]
+      Fit LME on log(RT), controlling for word length, unigram frequency, and previous RT. Compared fits via $\Delta$LogLik.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 5 -- PHASE 1: RESULTS
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 1: Results}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{outputs/plots/scaling_deltaloglik.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \vspace{0.3em}
+      \textbf{$\Delta$LogLik over baseline}\\[0.5em]
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        Model & $\Delta$LL \\
+        \midrule
+        GPT-2 Small  & 251.0 \\
+        \textbf{GPT-2 Medium} & \textbf{320.0} \\
+        GPT-2 XL     & 226.0 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.6em}
+      \begin{alertblock}{Finding}
+        \small
+        Medium achieves the highest $\Delta$LL.\\[0.3em]
+        XL, 13$\times$ larger than Small, fits \textbf{worse} than Small.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+% ---------------------------------------------------------------------------
+% SLIDE 6 -- PHASE 1: INTERPRETATION
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 1: Interpretation}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Why XL underperforms}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item XL's near-optimal next-word predictions compress the surprisal distribution, leaving minimal residual variance to explain RT
+        \item XL integrates substantially more context than a memory-constrained human parser; the mismatch degrades fit
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Implications}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item $\Delta$LL against reading times measures \HL{cognitive plausibility}, not language model perplexity
+        \item Lower perplexity does \con{not} imply a better model of the human parser
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.7em}
+  \begin{block}{}
+    \centering
+    Scaling is \textbf{non-monotonic}: the sweet spot is a model with enough capacity to capture lexical statistics, but human-like residual uncertainty.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 7 -- PHASE 2: METHODOLOGY
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 2: Methodology}
+  \begin{block}{\small Research Questions}
+    \small Does contextual entropy predict RT beyond surprisal? Does processing cost spill over to the next word?
+  \end{block}
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Question 1: Entropy}\\[0.5em]
+      Added contextual entropy $H_t$ as a fixed effect on top of the surprisal baseline.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Question 2: Spillover}\\[0.5em]
+      Added $S(w_{t-1})$ as a fixed effect to test whether prior-word surprisal predicts current RT.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 8 -- PHASE 2: RESULTS
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 2: Results}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \centering
+      {\small Entropy effect size (95\% CI)}\\[0.4em]
+      \includegraphics[width=\textwidth]{outputs/plots/entropy_coefficient.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \vspace{0.3em}
+      \textbf{$\Delta$LogLik over surprisal baseline}\\[0.5em]
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Predictor & $\Delta$LL & $p$ \\
+        \midrule
+        Entropy (Small)   & $+18.0$ & $10^{-9}$ \\
+        Entropy (XL)      & $+1.4$  & $0.09$ \\
+        \midrule
+        Spillover (Small) & $+0.04$ & $0.77$ \\
+        Spillover (XL)    & $+0.01$ & $0.89$ \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.5em}
+      \begin{alertblock}{Finding}
+        \small Entropy improves fit for Small, not XL. Spillover is null across both models.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 9 -- PHASE 2: INTERPRETATION
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 2: Interpretation}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Why entropy only works for Small}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item XL's distribution is too peaked; its entropy is near-zero and carries no variance to predict RT
+        \item Small's broader uncertainty distribution mirrors human anticipatory processing
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Why spillover is null}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item Processing cost is paid at the word of encounter, not deferred to the next
+        \item Self-paced reading may mask spillover effects present in eye-tracking data
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.7em}
+  \begin{block}{}
+    \centering
+    Anticipatory uncertainty is a real cognitive signal, but only when the model's uncertainty is \HL{human-like in magnitude}.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 10 -- PHASE 3: WHAT WE DID
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 3: Grammar-Driven Surprisal}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{What we did}\\[0.5em]
+      We integrated an \HL{NLTK-induced PCFG parser} using pre-existing Penn Treebank parse trees.\\[0.5em]
+      Structural surprisal derived per word via right-boundary decomposition,
+      tested with the same LME framework as Phases 1 and 2.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{The Hypothesis (Oh, Clark \& Schuler, 2022)}\\[0.5em]
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item \textbf{Grammar-driven models} should \pos{outperform} neural LMs on rare, syntactically complex constructions.
+        \item \textbf{Neural LMs} should \HL{dominate} on simple, high-frequency syntactic patterns.
+        \item The two approaches may be complementary.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 11 -- PHASE 3: RESULTS & INTERPRETATION
+% ---------------------------------------------------------------------------
+\begin{frame}{Phase 3: Results \& Interpretation}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=0.88\textwidth]{outputs/plots/construction_advantage.png}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        Model & $\Delta$LL \\
+        \midrule
+        GPT-2 Medium & 18.35 \\
+        PCFG         & 0.03 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.5em}
+      \begin{alertblock}{Finding}
+        \small GPT-2 wins on both construction types. PCFG fit is statistically null ($p = 0.70$).
+      \end{alertblock}
+      \vspace{0.4em}
+      {\small \textbf{Why:} The NLTK grammar is trained on $\sim$3,900 sentences; rule probabilities are too sparse to produce meaningful surprisal variance.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 12 -- CONCLUSION
+% ---------------------------------------------------------------------------
+\begin{frame}{What We Learned}
+  \vspace{0.1em}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{1. Scale has a sweet spot}
+        \small
+        Bigger AI $\neq$ better brain model.\\[0.3em]
+        Medium fits best: enough capacity, still human-like uncertainty.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{2. Uncertainty, conditionally}
+        \small
+        Entropy predicts RT for Small and Medium.\\[0.3em]
+        XL is too confident for entropy to add any signal.
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{3. Grammar added nothing}
+        \small
+        The PCFG was too sparse to compete.\\[0.3em]
+        A stronger incremental parser remains an open question.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \begin{block}{}
+    \centering\small
+    Reading times are a \HL{mirror}: they reveal not what was hard to read,
+    but what the brain was \emph{doing}.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% SLIDE 13 -- WHAT'S NEXT
+% ---------------------------------------------------------------------------
+\begin{frame}{What's Next}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Phase 4}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item \HL{Dundee Corpus}: do these findings hold on newspaper
+              text read naturally, not word by word?
+        \item \HL{Layer-by-layer analysis}: which internal GPT-2 layers
+              drive the fit to reading times?
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Open questions}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item Would a \emph{stronger} grammar parser (e.g.\ RNNG,
+              left-corner) beat GPT-2 on complex sentences?
+        \item Can we separate lexical uncertainty from syntactic
+              uncertainty?
+        \item Does spillover appear at lag 2 even when lag 1 is null?
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% THANK YOU
+% ---------------------------------------------------------------------------
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{40}{48}\selectfont \bfseries \textcolor{black!80!white}{Thank You}}
+  \vfill
+\end{frame}
+
+% ============================================================================
+% APPENDIX -- BACKUP SLIDES
+% ============================================================================
+\appendix
+
+% ---------------------------------------------------------------------------
+% BACKUP 1 -- SUBWORD TOKENIZATION
+% ---------------------------------------------------------------------------
+\begin{frame}{Backup 1: Subword Tokenization}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      GPT-2 uses byte-pair encoding (BPE). Words may span multiple tokens.\\[0.5em]
+      \begin{block}{Word-level surprisal}
+        \[
+          S(w) = \sum_{i=1}^{|w|} -\log_2 P(s_i \mid w_{<t},\, s_{<i})
+        \]
+        \footnotesize Subword surprisals summed per surface word.
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          tok/.style={rectangle, rounded corners=2pt,
+                      draw=steelblue, fill=iceblue!60,
+                      font=\small, inner sep=5pt, minimum width=1.6cm}
+        ]
+        \node[font=\small, darknavy] at (2.0,2.5) {\textbf{``unbelievable''}};
+        \node[tok] (t1) at (0.5, 1.7) {un};
+        \node[tok] (t2) at (2.0, 1.7) {believ};
+        \node[tok] (t3) at (3.5, 1.7) {able};
+        \foreach \n/\s in {t1/2.3, t2/1.1, t3/3.8} {
+          \node[font=\tiny, posgreen, below=4pt] at (\n.south) {$-\!\log_2 P = \s$};
+        }
+        \draw[steelblue, line width=1pt] (-0.1, 0.7) -- (4.2, 0.7);
+        \node[font=\small, darknavy] at (2.05, 0.35) {$S = 2.3 + 1.1 + 3.8 = 7.2$ bits};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% BACKUP 2 -- LME SPECIFICATION + KEY STATISTICS
+% ---------------------------------------------------------------------------
+\begin{frame}{Backup 2: LME Specification}
+  \begin{block}{Regression formula}
+    \[
+      \log\mathrm{RT}_{ij}
+        = \beta_0
+        + \beta_1\,\mathrm{len}_j
+        + \beta_2\,\log f_j
+        + \beta_3\,\log\mathrm{RT}_{i,\,j-1}
+        + \beta_k\,X_j
+        + u_i
+        + \varepsilon_{ij}
+    \]
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}
+        \small
+        \item Random intercepts by subject ($u_i$)
+        \item 60-subject subsample, $n \approx 266{,}000$
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \renewcommand{\arraystretch}{1.0}
+      \footnotesize
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Predictor & $\Delta$LL & $p$ \\
+        \midrule
+        Surprisal (Small)  & 251.0 & $<10^{-99}$ \\
+        Surprisal (Medium) & 320.0 & $<10^{-99}$ \\
+        Surprisal (XL)     & 226.0 & $<10^{-99}$ \\
+        Entropy (Small)    & $+18.0$ & $10^{-9}$ \\
+        Entropy (XL)       & $+1.4$  & $0.09$ \\
+        Spillover (Small)  & $+0.04$ & $0.77$ \\
+        Spillover (XL)     & $+0.01$ & $0.89$ \\
+        PCFG surprisal     & $0.07$  & $0.70$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% BACKUP 3 -- PCFG PARSER DETAILS
+% ---------------------------------------------------------------------------
+\begin{frame}{Backup 3: PCFG Parser Details}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \textbf{Method}
+      \begin{itemize}
+        \item \textbf{Parser Name:} NLTK-induced PCFG parser
+        \item \textbf{Training Corpus:} NLTK Penn Treebank sample ($\sim$3,900 sentences)
+        \item \textbf{Grammar Formalism:} Probabilistic Context-Free Grammar (PCFG)
+        \item \textbf{Structural Surprisal:} Sum of $-\log P(\text{rule})$ for all rules whose right boundary falls at the current word
+        \item \textbf{Estimation:} Right-boundary decomposition applied to pre-existing Natural Stories parse trees
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Why it likely failed}
+      \begin{itemize}
+        \item NLTK treebank sample is small; many rules fall back to
+              a default low probability
+        \item No incremental integration cost model, unlike RNNG or
+              left-corner parsers which have been shown to work
+        \item Flat surprisal distribution provides low signal variance
+      \end{itemize}
+      \vspace{0.4em}
+      \footnotesize\ntr{A stronger parser (Oh et al.\ 2022 left-corner)
+      may still show grammar advantage on complex constructions.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
