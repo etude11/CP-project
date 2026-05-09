@@ -187,13 +187,26 @@ pbar.update(1)
 pbar.set_description("Plot 3: Entropy coefficients")
 log.info("=== Step 5/7: Plot 3 -- Entropy Coefficients ===")
 try:
-    fig, ax = plt.subplots(figsize=(5, 3.5))
-    entropy_rows = results[results["model"].isin(["M4", "M5"])].copy()
+    fig, ax = plt.subplots(figsize=(5, 4))
+    entropy_rows = results[results["model"].isin(["M4", "M_ent_medium", "M5"])].copy()
+    # Enforce display order: Small, Medium, XL
+    order_map = {"M4": 0, "M_ent_medium": 1, "M5": 2}
+    entropy_rows["_order"] = entropy_rows["model"].map(order_map)
+    entropy_rows = entropy_rows.sort_values("_order").reset_index(drop=True)
     if len(entropy_rows) == 0:
-        log.warning("Plot 3: M4/M5 not found in results -- plot will be empty")
+        log.warning("Plot 3: entropy models not found in results -- plot will be empty")
 
-    labels = {"M4": "Small + entropy\n(M4)", "M5": "XL + entropy\n(M5)"}
-    y_pos  = np.arange(len(entropy_rows))
+    labels = {
+        "M4":           "Small\n(M4)",
+        "M_ent_medium": "Medium\n(M_ent_medium)",
+        "M5":           "XL\n(M5)",
+    }
+    model_colors = {
+        "M4":           COLORS["gpt2_small"],
+        "M_ent_medium": COLORS["gpt2_medium"],
+        "M5":           COLORS["gpt2_xl"],
+    }
+    y_pos = np.arange(len(entropy_rows))
     for i, (_, row) in enumerate(entropy_rows.iterrows()):
         beta = row["beta"]
         se   = row["se"]
@@ -203,7 +216,7 @@ try:
             continue
         ci    = 1.96 * se
         sig   = (beta - ci > 0) or (beta + ci < 0)
-        color = "#2196F3" if sig else "#9E9E9E"
+        color = model_colors.get(row["model"], "#2196F3") if sig else "#9E9E9E"
         log.debug("Plot 3: %s beta=%.4f se=%.4f significant=%s",
                   row["model"], beta, se, sig)
         ax.errorbar(beta, i, xerr=ci, fmt="o", color=color,
@@ -212,8 +225,8 @@ try:
     ax.axvline(0, color="black", linewidth=0.8, linestyle="--")
     ax.set_yticks(y_pos)
     ax.set_yticklabels([labels.get(m, m) for m in entropy_rows["model"]], fontsize=10)
-    ax.set_xlabel("Entropy coefficient (beta)", fontsize=11)
-    ax.set_title("Entropy as Over-and-Above Predictor",
+    ax.set_xlabel("Entropy coefficient β (95% CI)", fontsize=11)
+    ax.set_title("Entropy as Over-and-Above Predictor\n(by Model Scale)",
                  fontsize=12, fontweight="bold")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
