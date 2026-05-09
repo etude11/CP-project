@@ -58,6 +58,7 @@ rename = {
     "surprisal_gpt2_medium":         "surp_medium",
     "surprisal_gpt2_xl":             "surp_xl",
     "entropy_gpt2_small":            "ent_small",
+    "entropy_gpt2_medium":           "ent_medium",
     "entropy_gpt2_xl":               "ent_xl",
     "spillover_surprisal_gpt2_small":"spill_small",
     "spillover_surprisal_gpt2_xl":   "spill_xl",
@@ -84,26 +85,34 @@ sampled_subjs = rng.choice(df["subject"].unique(), size=N_SUBJECTS, replace=Fals
 df = df[df["subject"].isin(sampled_subjs)].copy()
 log.info("Subsampled to %d subjects: %d rows", df["subject"].nunique(), len(df))
 
+# Compute lag-2 spillover for medium (lag-1 already precomputed in merge step for small/xl)
+if "surp_medium" in df.columns:
+    df = df.sort_values(["subject", "story_id", "word_position"])
+    df["spill2_medium"] = df.groupby(["subject", "story_id"])["surp_medium"].shift(2)
+    log.info("Computed spill2_medium (lag-2): %d non-null values", df["spill2_medium"].notna().sum())
+
 # ---------------------------------------------------------------------------
 # 2. Model specifications
 # ---------------------------------------------------------------------------
 BASE = "log_rt ~ word_length + log_freq + prev_log_rt"
 
 MODEL_SPECS = [
-    ("M0", BASE,                                       None),
-    ("M1", BASE + " + surp_small",                    "surp_small"),
-    ("M2", BASE + " + surp_medium",                   "surp_medium"),
-    ("M3", BASE + " + surp_xl",                       "surp_xl"),
-    ("M4", BASE + " + surp_small + ent_small",        "ent_small"),
-    ("M5", BASE + " + surp_xl + ent_xl",              "ent_xl"),
-    ("M6", BASE + " + surp_small + spill_small",      "spill_small"),
-    ("M7", BASE + " + surp_xl + spill_xl",            "spill_xl"),
+    ("M0",            BASE,                                           None),
+    ("M1",            BASE + " + surp_small",                        "surp_small"),
+    ("M2",            BASE + " + surp_medium",                       "surp_medium"),
+    ("M3",            BASE + " + surp_xl",                           "surp_xl"),
+    ("M4",            BASE + " + surp_small + ent_small",            "ent_small"),
+    ("M_ent_medium",  BASE + " + surp_medium + ent_medium",          "ent_medium"),
+    ("M5",            BASE + " + surp_xl + ent_xl",                  "ent_xl"),
+    ("M6",            BASE + " + surp_small + spill_small",          "spill_small"),
+    ("M7",            BASE + " + surp_xl + spill_xl",                "spill_xl"),
+    ("M_spill2_med",  BASE + " + surp_medium + spill2_medium",       "spill2_medium"),
 ]
 
 # ---------------------------------------------------------------------------
 # 3. Fit models
 # ---------------------------------------------------------------------------
-log.info("=== Step 2/3: Fit mixed-effects models M0-M7 ===")
+log.info("=== Step 2/3: Fit mixed-effects models M0-M7 + M_ent_medium + M_spill2_med ===")
 
 def _extract_stats(result, predictor):
     if predictor is None or predictor not in result.params:

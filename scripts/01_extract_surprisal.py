@@ -21,6 +21,12 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--model", required=True,
                     help="HuggingFace model id: gpt2 | gpt2-medium | gpt2-xl")
 parser.add_argument("--device", default="cpu")
+parser.add_argument("--dtype", default="float32", choices=["float32", "float16"],
+                    help="Model dtype (float16 halves memory for large models)")
+parser.add_argument("--words-file", default=None,
+                    help="Path to words CSV (default: data/processed/stories_words.csv)")
+parser.add_argument("--corpus", default="ns",
+                    help="Corpus prefix for output filename: ns (Natural Stories) | geco | etc.")
 args = parser.parse_args()
 
 MODEL_ID = args.model
@@ -28,6 +34,7 @@ DEVICE   = args.device
 
 TAG_MAP = {"gpt2": "gpt2_small", "gpt2-medium": "gpt2_medium", "gpt2-xl": "gpt2_xl"}
 tag = TAG_MAP.get(MODEL_ID, MODEL_ID.replace("/", "_").replace("-", "_"))
+corpus_prefix = args.corpus
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -37,7 +44,7 @@ LOG_DIR  = ROOT / "logs"
 OUT_DIR  = ROOT / "outputs" / "surprisal"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-OUT_FILE = OUT_DIR / f"{tag}_surprisal.csv"
+OUT_FILE = OUT_DIR / f"{corpus_prefix}_{tag}_surprisal.csv"
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -72,7 +79,8 @@ except Exception as e:
 
 try:
     log.info("Downloading/loading model weights (this may take several minutes for XL) ...")
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=torch.float32)
+    _dtype = torch.float16 if args.dtype == "float16" else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=_dtype)
     model.eval()
     model.to(DEVICE)
     n_params = sum(p.numel() for p in model.parameters()) / 1e6
@@ -83,10 +91,13 @@ except Exception as e:
 # ---------------------------------------------------------------------------
 # Load words
 # ---------------------------------------------------------------------------
-log.info("=== Step 2/4: Load stories_words.csv ===")
-words_path = ROOT / "data" / "processed" / "stories_words.csv"
+log.info("=== Step 2/4: Load words CSV ===")
+if args.words_file:
+    words_path = Path(args.words_file)
+else:
+    words_path = ROOT / "data" / "processed" / "stories_words.csv"
 if not words_path.exists():
-    die(f"stories_words.csv not found at {words_path}. Run 00_prepare_data.py first.")
+    die(f"Words file not found at {words_path}. Run the appropriate prepare script first.")
 try:
     words_df = pd.read_csv(words_path)
     log.info("Loaded %d word rows across %d stories",
