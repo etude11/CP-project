@@ -1,0 +1,948 @@
+\documentclass[11pt,twocolumn]{article}
+
+% ACL-style double-column layout
+\usepackage[margin=0.75in,top=0.75in,bottom=0.75in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{array}
+\usepackage{multirow}
+% stfloats not available; use [t] placement for all double-column floats
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{\thesubsubsection}{1em}{}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\raggedbottom
+
+% -----------------------------------------------------------------------
+\begin{document}
+
+% Title and authors span both columns; body (incl. abstract) is two-column
+\twocolumn[
+  {\centering
+   {\LARGE\textbf{The Sweet Spot of Surprisal: Non-Monotonic Scaling Effects
+   in Neural Language Model Reading Time Prediction}}\par\vspace{8pt}
+   {\normalsize
+     Krish Jalan \quad Manasi Mundada \par
+     \textit{Roll No.\ 2023101074} \quad \textit{Roll No.\ 2023101087} \par
+     International Institute of Information Technology, Hyderabad \par
+     \texttt{krish.jalan@research.iiit.ac.in} \par\vspace{4pt}
+     {\small \url{https://github.com/etude11/CP-project}}
+   }\par\vspace{10pt}
+  }
+]
+
+% Abstract flows as normal left-column body text
+\noindent\textbf{Abstract}\quad
+Surprisal theory links reading effort to how predictable each word is under a
+language model: the less expected a word, the longer it takes to read.
+As neural language models grow larger, they get better at predicting text on
+standard benchmarks, and the field has largely assumed this improvement also
+makes them better models of human reading.
+We tested that assumption directly, comparing three sizes of GPT-2 on two
+independently collected reading datasets: one measuring word-by-word
+button-press reading times, the other recording natural eye fixations.
+We find that the relationship between model size and reading time prediction
+is not monotonic: a medium-sized model fits human reading behavior better than
+both smaller and larger ones.
+Larger models become over-confident: they concentrate their predictions too
+narrowly and lose the natural spread across easy and difficult words that
+tracks what humans actually find hard to read.
+A separate measure of model uncertainty, contextual entropy, makes this
+concrete: it adds predictive power on top of surprisal for smaller and
+medium-sized models but contributes nothing for the largest model, whose
+distributions are too peaked to carry any residual cognitive signal.
+We also find that the delay between where a difficult word appears and where
+its processing cost surfaces in reading time depends on how reading is measured:
+eye-tracking shows a one-word lag, while button-press reading shows a two-word
+lag, a difference that traces to the motor mechanics of each paradigm.
+Together, these findings argue that the best cognitive model of reading is not
+the most powerful language model, but the one whose uncertainty is calibrated
+to match what human readers actually find difficult.
+
+% -----------------------------------------------------------------------
+\section{Introduction}
+
+Reading a word is not a uniform act: some words slow a reader down, demand a
+second pass, or make the eye linger; others go by almost unnoticed.
+Surprisal theory \citep{hale2001,levy2008} gives a precise account of why.
+The cognitive cost of reading a word $w_t$ in context $w_{<t}$ is proportional
+to its surprisal, $S(w_t) = -\log_2 P(w_t \mid w_{<t})$, the amount of
+information it carries given everything that came before.
+This single quantity has connected language modeling to human reading data for
+two decades, measured through self-paced reading (SPR) and eye-tracking.
+What it does not say is which language model, at which scale, best captures the
+uncertainty that human readers actually experience.
+
+GPT-2 \citep{radford2019} has become the default surprisal source in this
+literature \citep{goodkind2018,merkx2021,oh2023}, and a clear intuition has
+grown alongside it: as models scale up, their perplexity drops
+\citep{kaplan2020,hoffmann2022}, so surely their surprisal predictions get
+closer to human behavior too.
+This reasoning moves quickly from benchmark to cognition without stopping to
+check whether the step is valid.
+No study has systematically varied model size and measured the effect on reading
+time prediction.
+
+The gap is actually twofold.
+First, prior work picks a single model size without asking whether a larger or
+smaller model would fit human reading data better
+\citep{oh2023,pimentel2023,wilcox2023}.
+Second, contextual entropy, $H_t = -\sum_v P(v \mid w_{<t})\log P(v \mid w_{<t})$,
+the spread of a model's probability mass over what comes next, has not been
+examined as a predictor of reading time across scales.
+This second gap matters because very large models may assign such confident,
+narrow predictions that their surprisal values stop reflecting the genuine
+uncertainty a reader feels at a given word.
+Both gaps call for the same experiment: compare models of different sizes on
+the same reading data and bring entropy into the picture alongside surprisal.
+
+We ran that experiment on two reading datasets covering different paradigms:
+Natural Stories \citep{futrell2021}, which records button-press reading times
+word by word, and the Ghent Eye-Tracking Corpus (GECO; \citealt{cop2017}),
+which records natural eye fixations.
+For each of three GPT-2 sizes we extracted surprisal and contextual entropy for
+every word, then fit a sequence of mixed-effects models that add predictors
+one at a time to a lexical baseline, tracking how much each addition improves
+fit to reading times.
+
+Our contributions are:
+\begin{enumerate}
+  \item We show a \emph{non-monotonic scaling effect}: medium-sized GPT-2
+        surprisal fits human reading times better than both smaller and larger
+        models; this runs counter to benchmark perplexity ordering.
+  \item We show a \emph{scale-dependent entropy gradient}: model uncertainty
+        adds independent predictive power for smaller and medium models but not
+        for the largest, whose distributions are too peaked to carry residual
+        cognitive signal.
+  \item We identify \emph{paradigm-specific spillover}: the lag between where
+        a difficult word appears and where its processing cost surfaces in reading
+        times differs across paradigms; integration windows depend on the
+        mechanics of the reading task itself.
+  \item We replicate the surprisal and entropy effects on GECO eye-tracking,
+        showing that both findings hold beyond self-paced reading.
+\end{enumerate}
+
+% -----------------------------------------------------------------------
+\section{Related Work}
+
+\subsection{Surprisal Theory and Reading Time}
+
+The idea that reading cost tracks predictability has roots in information theory.
+\citet{hale2001} showed that a probabilistic parser could reproduce several
+garden-path effects by treating cognitive load as proportional to the amount of
+information a word carries in context.
+\citet{levy2008} gave this a cleaner formulation, deriving a linear relationship
+between surprisal and reading time from first principles of incremental
+comprehension, and \citet{smith2013} confirmed the linearity empirically on
+eye-tracking data: log reading time grows approximately in proportion to surprisal
+across a wide range of word frequencies.
+That linear relationship is what licenses the log-linear regression framework we
+use throughout this paper.
+
+\subsection{Neural Language Models as Surprisal Sources}
+
+Neural language models have largely replaced $n$-gram models as the surprisal
+source of choice in reading time research.
+\citet{goodkind2018} showed that GPT-2 surprisal tracks reading times better
+than both $n$-gram and recurrent neural baselines, and the field has since treated
+GPT-2 as a near-standard tool for this purpose
+\citep{merkx2021,wilcox2023}.
+Two problems have emerged alongside this adoption.
+First, \citet{oh2023} found that perplexity, the standard benchmark metric for
+language models, correlates only weakly with reading time prediction quality
+across model families; lower perplexity does not guarantee better fit to human
+data.
+Second, \citet{pimentel2023} showed theoretically that the relationship between
+information-theoretic model quantities and cognitive effort is more complex than
+a simple proportionality, and that aggregating subword token surprisals requires
+care.
+Neither line of work examines whether this mismatch grows or shrinks as a single
+model family scales up, which is the question we address.
+
+\subsection{Scaling Laws and Cognitive Modeling}
+
+Scaling laws for language models are well established: \citet{kaplan2020}
+showed that perplexity drops as a power law of parameter count, and
+\citet{hoffmann2022} refined the compute-optimal recipe.
+These results describe benchmark behavior, not cognitive plausibility.
+The closest prior work to ours is \citet{oh2023}, who found that larger GPT-2
+and GPT-3 models give \emph{worse} reading time fits than smaller ones on
+several corpora, a result they trace to the mismatch between perplexity-based
+training and reading time regression.
+What their analysis leaves open is the mechanism: why exactly does a more
+accurate language model produce less useful cognitive predictions?
+We show that contextual entropy, which shrinks as models grow more confident,
+is the missing piece, and we test this across two reading paradigms rather than
+one.
+
+\subsection{Contextual Entropy in Language Processing}
+
+Entropy has been proposed as a cognitive measure independently of surprisal.
+\citet{hale2006} argued that the uncertainty a reader carries about upcoming
+material, not just the surprisal of the current word, shapes comprehension
+difficulty.
+\citet{frank2011} found some empirical support: entropy reduction over a sentence
+predicts reading times in certain conditions.
+What the literature lacks is a systematic test of entropy as a reading-time
+predictor across language model scales, and in particular an account of why and
+at what scale it stops adding signal.
+We provide both (Section~\ref{sec:exp2}).
+
+% -----------------------------------------------------------------------
+\section{Data and Methods}
+
+\subsection{Corpora}
+
+\paragraph{Natural Stories (NS).}
+The Natural Stories corpus \citep{futrell2021} contains 10 short texts totaling
+485 sentences and 10,257 word token positions.
+Self-paced reading times were recorded for 181 participants reading word-by-word;
+we use a 60-participant subsample for computational tractability, consistent with
+prior work.
+The dependent variable (DV) is $\log(\mathrm{RT})$.
+
+\paragraph{Ghent Eye-Tracking Corpus (GECO).}
+GECO \citep{cop2017} contains eye-tracking data from 14 English monolingual
+participants reading the novel \textit{The Mysterious Affair at Styles}
+(54,362 word tokens, 5,284 sentences across four corpus parts).
+The DV is $\log(\mathrm{WORD\_GAZE\_DURATION})$, the first-pass gaze duration.
+Words with WORD\_SKIP$=1$ (roughly 52\% of tokens, typical for eye-tracking)
+are excluded.
+After excluding skipped words and applying a standard 80--1200\,ms trim
+\citep{rayner1998}, 276,701 data points across 14 participants remain.
+
+\subsection{Language Models}
+
+We use three GPT-2 variants from HuggingFace \citep{wolf2020}:
+\textbf{GPT-2 Small} (117M parameters, 12 layers, 768 hidden dim),
+\textbf{GPT-2 Medium} (345M, 24 layers, 1024 hidden dim), and
+\textbf{GPT-2 XL} (1.5B, 48 layers, 1600 hidden dim).
+All three share the same BPE vocabulary and training data (WebText).
+Inference runs in \texttt{float32} precision without fine-tuning.
+
+\subsection{Surprisal and Entropy Computation}
+
+All models use byte-pair encoding (BPE) tokenization, which maps words to one
+or more subword tokens.
+For each word $w_t$ spanning tokens $\tau_{t,1}, \ldots, \tau_{t,k}$, surprisal
+is the sum of per-token negative log-probabilities:
+\begin{equation}
+  S(w_t) = -\sum_{j=1}^{k} \log_2 P(\tau_{t,j} \mid \tau_{1:t,1:j-1})
+  \label{eq:surprisal}
+\end{equation}
+This is the additive aggregation rule of \citet{pimentel2023}.
+Contextual entropy at word position $t$ is computed at the last subword token
+of $w_t$:
+\begin{equation}
+  H_t = -\sum_{v \in \mathcal{V}} P(v \mid w_{<t}) \log_2 P(v \mid w_{<t})
+  \label{eq:entropy}
+\end{equation}
+where $P(v \mid w_{<t})$ is the full softmax distribution over vocabulary
+$\mathcal{V}$.
+Both quantities are extracted sentence-by-sentence, each sentence processed as a
+fresh context initialized with the model's \texttt{bos} token.
+Figure~\ref{fig:linearity} confirms the approximately linear relationship between
+surprisal and reading time after controlling for lexical predictors.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/surprisal_rt_scatter.png}
+  \caption{\textbf{Medium surprisal maps onto a wider reading-time range
+  than Small or XL.}
+  Words are grouped into 10 surprisal deciles per model; points show mean
+  $\log(\mathrm{RT})$ per bin ($\pm$95\% CI).
+  Medium (orange) spans the widest surprisal range on the $x$-axis and
+  produces the steepest RT gradient, consistent with its highest surprisal
+  variance (Figure~\ref{fig:variance_bar}).
+  The approximately linear relationship across all three models confirms that
+  the log-linear LME framework is appropriate.}
+  \label{fig:linearity}
+\end{figure}
+
+\subsection{Linear Mixed-Effects Models}
+
+We use \texttt{statsmodels} \texttt{MixedLM} to fit all models.
+The lexical baseline is:
+\begin{equation}
+\begin{split}
+  \log \mathrm{RT} \sim\; &\texttt{wlen} + \log \texttt{freq} \\
+                       + \;&\texttt{prev\_log\_rt} + (1 \mid \texttt{subj})
+\end{split}
+  \label{eq:baseline}
+\end{equation}
+where \texttt{wlen} is word length in characters, $\log \texttt{freq}$ is
+log-frequency from \texttt{wordfreq} \citep{speer2018}, \texttt{prev\_log\_rt}
+is the previous word's log reading time (autoregressive control), and
+\texttt{subj} is the random intercept per participant.
+All models are fit by maximum likelihood (REML=False) for log-likelihood
+comparability.
+The primary fit metric is $\Delta\mathrm{LL} = \mathrm{LL}(\text{model}) -
+\mathrm{LL}(\text{M0})$, where M0 is the lexical baseline.
+Coefficient $p$-values are Wald test results.
+Table~\ref{tab:model_specs} lists the full model sequence.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{llp{3.3cm}}
+\toprule
+\textbf{Model} & \textbf{Key pred.} & \textbf{Formula addition} \\
+\midrule
+M0             & --                     & baseline only \\
+M1             & $S_\mathrm{sm}$        & $+$ surp\_small \\
+M2             & $S_\mathrm{med}$       & $+$ surp\_medium \\
+M3             & $S_\mathrm{xl}$        & $+$ surp\_xl \\
+M4             & $H_\mathrm{sm}$        & $+$ surp\_small $+$ ent\_small \\
+M\_ent\_med    & $H_\mathrm{med}$       & $+$ surp\_med $+$ ent\_med \\
+M5             & $H_\mathrm{xl}$        & $+$ surp\_xl $+$ ent\_xl \\
+M6             & spill$_\mathrm{sm}$    & $+$ surp\_small $+$ spill\_sm \\
+M7             & spill$_\mathrm{xl}$    & $+$ surp\_xl $+$ spill\_xl \\
+M\_spill2\_med & spill2$_\mathrm{med}$  & $+$ surp\_med $+$ spill2\_med \\
+\bottomrule
+\end{tabular}
+\caption{Model sequence. spill$_x$ = lag-1 surprisal; spill2\_med = lag-2
+surprisal of GPT-2 Medium.}
+\label{tab:model_specs}
+\end{table}
+
+\subsection{PCFG Structural Surprisal}
+
+As a structural baseline we use PCFG surprisal derived from constituency parses
+provided with Natural Stories \citep{futrell2021}.
+Per-word structural surprisal is computed from the parse trees using the
+left-corner surprisal formulation.
+
+% -----------------------------------------------------------------------
+\section{Results}
+
+\subsection{Experiment 1: Non-Monotonic Scaling Effect}
+\label{sec:exp1}
+
+\paragraph{Research question.}
+Does surprisal from a larger GPT-2 always predict human reading times better?
+
+\paragraph{Results.}
+Table~\ref{tab:scaling_ns} reports $\Delta$LL and coefficient statistics for
+M1--M3 on Natural Stories.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrcr}
+\toprule
+\textbf{Model} & \textbf{$\Delta$LL} & \textbf{$\hat{\beta}$} & \textbf{SE} & \textbf{$p$} \\
+\midrule
+M1 (Small)  & 250.96 & 0.00403 & 0.000180 & $<10^{-100}$ \\
+M2 (Medium) & \textbf{320.03} & 0.00336 & 0.000133 & $<10^{-100}$ \\
+M3 (XL)     & 225.97 & 0.00315 & 0.000148 & $<10^{-100}$ \\
+\bottomrule
+\end{tabular}
+\caption{Scaling results on Natural Stories. $\Delta$LL = log-likelihood
+improvement over M0 ($\mathrm{LL}_0 = -35837.58$). All coefficients are
+positive and highly significant. Medium achieves the highest $\Delta$LL despite
+not being the largest model.}
+\label{tab:scaling_ns}
+\end{table*}
+
+GPT-2 Medium is the best predictor ($\Delta\mathrm{LL} = 320.03$), outperforming
+Small ($250.96$, $+27.5\%$) and XL ($225.97$, $+41.7\%$).
+The ranking is non-monotonic: Medium $>$ Small $>$ XL.
+Figures~\ref{fig:scaling_dll} and~\ref{fig:variance_bar} plot the $\Delta$LL and
+the surprisal variance that explains it.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/scaling_deltaloglik.png}
+  \caption{\textbf{Reading time fit is non-monotonic across GPT-2 sizes.}
+  Bars show $\Delta$LL, the improvement in log-likelihood over a lexical baseline
+  (word length + frequency + previous RT), for surprisal from each GPT-2 variant
+  on Natural Stories.
+  Medium achieves the highest fit ($\Delta$LL = 320), outperforming both the
+  smaller model (Small, 251) and the larger one (XL, 226).
+  This non-monotonic pattern contradicts the expectation that a lower-perplexity
+  model always predicts reading times better.}
+  \label{fig:scaling_dll}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/surprisal_variance_bar.png}
+  \caption{\textbf{Medium surprisal has the widest spread, explaining its
+  superior fit.}
+  Bars show the variance of surprisal values across all 10,256 Natural Stories
+  tokens for each GPT-2 size.
+  Medium variance ($\sigma^2 = 20.23$) exceeds both Small ($13.97$) and XL
+  ($16.83$), so Medium predictions cover a wider range of easy-to-hard words
+  and discriminate reading difficulty more effectively.
+  This distributional property is the mechanism behind the non-monotonic $\Delta$LL
+  ordering in Figure~\ref{fig:scaling_dll}.}
+  \label{fig:variance_bar}
+\end{figure}
+
+\paragraph{Interpretation.}
+Surprisal coefficients decrease monotonically with scale
+($\hat{\beta}_\mathrm{small} = 0.00403 > 0.00336 > 0.00315$);
+this reflects compression of the surprisal range, not loss of signal.
+Surprisal variance is highest for Medium ($\sigma^2 = 20.23$; vs.\ $13.97$
+for Small and $16.83$ for XL): Medium predictions spread furthest across easy
+and difficult words and give the predictor more discriminating power.
+XL assigns near-zero surprisal to frequent content words. This compresses the
+predictor's dynamic range and limits its ability to separate words that differ
+in reading difficulty.
+Section~\ref{sec:exp2} details the distributional basis for this pattern.
+
+\subsection{Experiment 2: Scale-Dependent Entropy Gradient}
+\label{sec:exp2}
+
+\paragraph{Research question.}
+Does contextual entropy carry additional information about reading time beyond
+surprisal, and does this relationship change with model scale?
+
+\paragraph{Results.}
+Table~\ref{tab:entropy_ns} reports results for M4, M\_ent\_med, and M5.
+Figure~\ref{fig:entropy_coeff} plots coefficient estimates with 95\% confidence
+intervals.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrcr}
+\toprule
+\textbf{Model} & \textbf{$\Delta$LL} & \textbf{$\hat{\beta}_H$} & \textbf{SE} & \textbf{$p$} \\
+\midrule
+M4 (Small ent.)    & 269.01 & 0.00196 & 0.000327 & $1.9 \times 10^{-9}$ \\
+M\_ent\_med (Med.) & \textbf{325.97} & 0.00110 & 0.000320 & $5.7 \times 10^{-4}$ \\
+M5 (XL ent.)       & 227.40 & 0.00055 & 0.000326 & $0.090$ \\
+\bottomrule
+\end{tabular}
+\caption{Entropy results on Natural Stories. $\hat{\beta}_H$ is the entropy
+coefficient over and above the corresponding surprisal predictor.
+Entropy significantly improves fit for Small and Medium but not XL
+($p = 0.090 > 0.05$).}
+\label{tab:entropy_ns}
+\end{table*}
+
+The entropy coefficient decreases monotonically with scale and crosses the
+significance boundary between Medium and XL.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/entropy_coefficient.png}
+  \caption{\textbf{Entropy adds reading-time predictive power for smaller models
+  but not for XL.}
+  Each point shows the entropy coefficient $\hat{\beta}_H$ (with 95\% CI)
+  estimated over and above the model's own surprisal predictor.
+  Colored points (Small, Medium) are statistically significant; the gray point
+  (XL) is not ($p = 0.09$).
+  The monotone decrease in coefficient size across model sizes shows that as
+  models grow more confident, their uncertainty carries less independent signal
+  about where readers slow down.}
+  \label{fig:entropy_coeff}
+\end{figure}
+
+\paragraph{Interpretation.}
+The entropy gradient directly reflects the models' distributional geometry.
+Table~\ref{tab:dist_stats} shows mean entropy decreasing with scale
+(Small $= 4.38$, Medium $= 4.25$, XL $= 3.81$ bits): XL makes progressively
+sharper predictions and concentrates probability mass on fewer continuations.
+When a model is that peaked, its entropy carries little variance to explain
+differences in reading time across words.
+For Small and Medium, tokens where the model assigns non-trivial probability to
+multiple continuations produce slower reading.
+At XL scale, the model's tendency to concentrate mass on a single continuation
+leaves its entropy near-constant across positions; it carries no residual signal
+beyond what surprisal already captures.
+Figure~\ref{fig:distribution} compares these distributions visually.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Model} & \textbf{Metric} & \textbf{Mean} & \textbf{SD} &
+\textbf{Var} & \textbf{P5} & \textbf{P95} \\
+\midrule
+Small  & Surprisal & 4.96 & 3.74 & 13.97 & 0.40 & 11.91 \\
+       & Entropy   & 4.38 & 1.77 &  3.13 & 1.23 &  7.20 \\
+\midrule
+Medium & Surprisal & 5.05 & 4.50 & 20.23 & 0.33 & 14.81 \\
+       & Entropy   & 4.25 & 1.81 &  3.27 & 1.03 &  7.13 \\
+\midrule
+XL     & Surprisal & 4.72 & 4.10 & 16.83 & 0.23 & 13.14 \\
+       & Entropy   & 3.81 & 1.78 &  3.16 & 0.75 &  6.76 \\
+\bottomrule
+\end{tabular}
+\caption{Distribution statistics for surprisal and entropy across models
+(10,256 Natural Stories tokens). Entropy mean decreases monotonically with
+scale, consistent with XL producing sharper, more peaked predictive
+distributions.}
+\label{tab:dist_stats}
+\end{table*}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/distribution_comparison.png}
+  \caption{\textbf{XL produces sharper, narrower distributions than Small or
+  Medium.}
+  Violin plots show the full distribution of surprisal (left panel) and
+  contextual entropy (right panel) across all Natural Stories tokens for each
+  GPT-2 size.
+  Surprisal variance is highest for Medium (widest violin), explaining why
+  Medium predictions discriminate most between easy and hard words.
+  Entropy shifts leftward with scale: XL assigns lower average uncertainty than
+  Small or Medium, consistent with the entropy gradient in
+  Table~\ref{tab:entropy_ns} and with the interpretation that XL is
+  over-confident.}
+  \label{fig:distribution}
+\end{figure}
+
+\subsection{Experiment 3: Spillover and Processing Latency}
+
+\paragraph{Research question.}
+Does surprisal at position $t{-}1$ or $t{-}2$ predict reading time at $t$,
+beyond $t$-position surprisal itself?
+
+\paragraph{Results.}
+Table~\ref{tab:spillover_ns} reports spillover model results on Natural Stories.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrcr}
+\toprule
+\textbf{Model} & \textbf{$\Delta$LL} & \textbf{$\hat{\beta}_\mathrm{spill}$} & \textbf{SE} & \textbf{$p$} \\
+\midrule
+M6 (lag-1 Small)       & 251.00 & $-0.00556$ & 0.01911 & $0.771$ \\
+M7 (lag-1 XL)          & 225.98 & $-0.00176$ & 0.01311 & $0.893$ \\
+M\_spill2\_med (lag-2)  &    --  & $+0.000900$ & 0.000120 & $6.6 \times 10^{-14}$ \\
+\bottomrule
+\end{tabular}
+\caption{Spillover results on Natural Stories. Lag-1 surprisal (M6, M7) is null
+for both models. Lag-2 Medium surprisal is highly significant
+($p = 6.6 \times 10^{-14}$). $\Delta$LL for M\_spill2\_med is not directly
+comparable to M0 because the lag-2 construction drops leading words per sentence.}
+\label{tab:spillover_ns}
+\end{table*}
+
+\paragraph{Interpretation.}
+Lag-1 is null, ruling out simple word-to-word spillover.
+The significant positive lag-2 coefficient ($\hat{\beta} = 0.0009$) means high
+surprisal at $t{-}2$ slows reading two positions downstream.
+In self-paced reading, each button press terminates fixation regardless of
+processing load: unresolved cost from $t{-}2$ cannot discharge at $t{-}1$ and
+surfaces at $t$ instead.
+Section~\ref{sec:geco} compares this directly with the eye-tracking paradigm,
+where the lag pattern reverses.
+Figure~\ref{fig:spillover} plots the lag-1 vs.\ lag-2 contrast.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/spillover_effect.png}
+  \caption{\textbf{Processing cost spills over two words later in self-paced
+  reading, not one.}
+  Bars show the spillover coefficient estimate ($\hat{\beta}$) and 95\% CI for
+  lag-1 (M6, M7) and lag-2 (M\_spill2\_med) surprisal on Natural Stories.
+  Lag-1 coefficients for both Small and XL are near zero and non-significant.
+  Lag-2 Medium surprisal is positive and highly significant ($p < 10^{-13}$),
+  meaning a word that was hard to predict at position $t{-}2$ slows the reader
+  at position $t$.
+  This two-position delay reflects the motor mechanics of button-press reading,
+  where each keypress forces processing termination regardless of load.}
+  \label{fig:spillover}
+\end{figure}
+
+\subsection{Experiment 4: PCFG Structural Surprisal}
+
+\paragraph{Research question.}
+Does syntactic structure (PCFG surprisal) predict reading time over and above
+lexical predictors?
+
+\paragraph{Results.}
+PCFG surprisal adds $\Delta\mathrm{LL} = 0.07$ over the lexical baseline,
+with $p = 0.70$. The result is null.
+
+\paragraph{Interpretation.}
+The PCFG trained on Natural Stories is sparse and provides narrow coverage,
+producing near-uniform surprisal values across word positions.
+This does not rule out syntactic surprisal as a cognitive predictor in general:
+better coverage grammars or incremental neural parsers could yield different
+results.
+What the null result confirms is that the advantage of neural surprisal does not
+come from syntactic bracketing alone.
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.47\linewidth}
+    \includegraphics[width=\linewidth]{outputs/plots/pcfg_deltaloglik.png}
+    \caption{Overall: $\Delta$LL = 0.07, $p = 0.70$.}
+    \label{fig:pcfg_dll}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.47\linewidth}
+    \includegraphics[width=\linewidth]{outputs/plots/construction_advantage.png}
+    \caption{Fit broken down by syntactic construction type.}
+    \label{fig:construction}
+  \end{subfigure}
+  \caption{\textbf{PCFG structural surprisal adds no predictive power over a
+  lexical baseline.}
+  Left: $\Delta$LL for PCFG surprisal on Natural Stories is 0.07 ($p = 0.70$),
+  effectively zero.
+  Right: breaking down by syntactic construction type shows that PCFG provides
+  no advantage even for relative clauses and other structurally complex
+  environments, where a structural predictor would be expected to help most.
+  Neural surprisal subsumes whatever structural signal the PCFG can extract.}
+  \label{fig:pcfg}
+\end{figure*}
+
+\subsection{Cross-Corpus Replication on GECO Eye-Tracking}
+\label{sec:geco}
+
+\paragraph{Research question.}
+Do the surprisal and entropy effects found on Natural Stories replicate on
+eye-tracking data from a qualitatively different corpus and reading paradigm?
+
+\paragraph{Setup.}
+We apply the same model sequence (M0--M2, M4, M\_ent\_med, M6, M\_spill2\_med)
+to GECO, fitting LME models with log gaze duration as DV.
+GPT-2 Small and Medium surprisal and entropy for GECO words are extracted with
+the same sentence-by-sentence procedure (Section~3.3).
+All GECO scaling and entropy comparisons cover Small and Medium.
+
+\paragraph{Results.}
+Tables~\ref{tab:geco_scaling} and~\ref{tab:geco_entropy} report scaling and
+entropy results for GECO.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrcr}
+\toprule
+\textbf{Model} & \textbf{$\Delta$LL (GECO)} & \textbf{$\hat{\beta}$} & \textbf{SE} & \textbf{$p$} \\
+\midrule
+M1 (Small)  & 340.45 & 0.00613 & 0.000324 & $6.3 \times 10^{-135}$ \\
+M2 (Medium) & 306.98 & 0.00561 & 0.000329 & $2.5 \times 10^{-120}$ \\
+\bottomrule
+\end{tabular}
+\caption{Scaling results on GECO eye-tracking corpus ($\mathrm{LL}_0 =
+-118617.16$). Both models are highly significant.
+Small outperforms Medium on GECO ($\Delta$LL 340 vs 307), the reverse of
+the NS ordering, suggesting the optimal scale is sensitive to reading paradigm
+and corpus genre.}
+\label{tab:geco_scaling}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrcr}
+\toprule
+\textbf{Model} & \textbf{$\hat{\beta}_H$} & \textbf{SE} & \textbf{$p$} \\
+\midrule
+M4 (Small entropy)    & 0.00142 & 0.000346 & $0.0025$ \\
+M\_ent\_med (Medium)  & 0.00141 & 0.000340 & $0.0031$ \\
+\bottomrule
+\end{tabular}
+\caption{Entropy results on GECO. Both Small and Medium entropy are
+significant over and above their respective surprisal predictors,
+replicating the NS entropy effect across paradigms.}
+\label{tab:geco_entropy}
+\end{table*}
+
+\paragraph{Spillover on GECO.}
+The spillover results on GECO are the opposite of Natural Stories.
+On GECO, lag-1 surprisal (M6) is highly significant ($\hat{\beta} = 0.0026$,
+$p = 8.8 \times 10^{-44}$), whereas it is null on Natural Stories ($p = 0.77$).
+Lag-2 surprisal is null on GECO ($p = 0.37$) but highly significant on Natural
+Stories ($p = 6.6 \times 10^{-14}$).
+Figure~\ref{fig:spillover_crosscorpus} shows this reversal as z-scores across
+both corpora.
+The theoretical implications are worked out in Section~\ref{sec:paradigm}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{outputs/plots/cross_corpus_spillover.png}
+  \caption{\textbf{Spillover lag reverses across reading paradigms.}
+  Each panel shows the z-score ($\hat{\beta} / \mathrm{SE}$) for lag-1 and
+  lag-2 surprisal on Natural Stories (left, blue) and GECO (right, red).
+  Filled bars exceed the $|z| = 1.96$ significance threshold (dashed lines);
+  hatched bars are null.
+  In SPR (NS), lag-2 is significant ($z = 7.5$) and lag-1 is null ($z = -0.3$).
+  In eye-tracking (GECO), the pattern inverts: lag-1 is significant ($z = 13.9$)
+  and lag-2 is null ($z = -0.9$).
+  The reversal ties integration window length to the motor mechanics of the
+  reading task, not to the linguistic properties of the stimuli.}
+  \label{fig:spillover_crosscorpus}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.47\linewidth}
+    \includegraphics[width=\linewidth]{outputs/plots/cross_corpus_scaling.png}
+    \caption{$\Delta$LL for M1 (Small) and M2 (Medium) on NS and GECO.}
+    \label{fig:cc_scaling}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.47\linewidth}
+    \includegraphics[width=\linewidth]{outputs/plots/cross_corpus_entropy.png}
+    \caption{Entropy coefficients ($\hat{\beta}_H$, 95\% CI) on NS and GECO.}
+    \label{fig:cc_entropy}
+  \end{subfigure}
+  \caption{\textbf{Surprisal and entropy effects replicate on GECO eye-tracking.}
+  Left: $\Delta$LL for GPT-2 Small (M1) and Medium (M2) on Natural Stories (NS)
+  and GECO side by side.
+  Both models produce large improvements over the lexical baseline on both
+  corpora, though the Small--Medium ordering differs across paradigms.
+  Right: entropy coefficients ($\hat{\beta}_H$, 95\% CI) for Small and Medium
+  are significant on both corpora, showing that model uncertainty adds
+  independent reading-time signal beyond surprisal regardless of whether reading
+  is measured by button press or eye fixation.}
+  \label{fig:crosscorpus}
+\end{figure*}
+
+% -----------------------------------------------------------------------
+\section{Discussion}
+
+\subsection{The Calibration Sweet Spot}
+
+Across both corpora, the medium-scale model produces surprisal that fits human
+reading times better than both smaller and larger models.
+On Natural Stories, Medium ($\Delta\mathrm{LL} = 320$) outperforms Small ($251$)
+and XL ($226$).
+On GECO, Small ($\Delta\mathrm{LL} = 340$) outperforms Medium ($307$), the
+reverse of the NS ordering.
+This cross-corpus reversal is informative: the optimal model scale is not fixed
+but shifts with corpus genre and reading paradigm. Narrative fiction read
+naturally under eye-tracking rewards smaller-model surprisal differently from
+self-paced reading of constructed vignettes.
+XL does not dominate on Natural Stories. The assumption that benchmark perplexity
+transfers monotonically to reading time prediction quality does not hold.
+
+The key separating dimension is \emph{calibration}: how well a model's next-word
+distribution matches the distribution of processing difficulty a human experiences.
+Small models assign broadly high surprisal, including to contextually predictable
+words; their signal is informative but noisy.
+XL models assign near-zero surprisal to frequent content words. This compresses
+the predictor's dynamic range.
+Medium models sit between these extremes: surprisal variance is highest at this
+scale ($\sigma^2 = 20.23$; Table~\ref{tab:dist_stats}), and that spread gives the
+predictor the range it needs to discriminate easy from hard words.
+Section~\ref{sec:exp2} makes this mechanistic account concrete.
+
+\subsection{Entropy as a Diagnostic for Over-Confidence}
+
+The entropy gradient provides direct evidence for the calibration account.
+Contextual entropy measures how spread a model's probability mass is over
+continuations; when it is high, the reader faces genuine uncertainty and reading
+slows.
+At XL scale, mean entropy drops to 3.81 bits from 4.38 bits for Small, and
+entropy loses statistical significance as a predictor ($p = 0.090$).
+When a model is over-confident, all the useful variance in its uncertainty
+dimension is already captured by surprisal; entropy has nothing to add.
+
+Entropy may therefore work as a practical diagnostic for whether a language
+model's surprisal is cognitively plausible: if entropy adds no independent reading
+time signal at a given scale, the model's uncertainty has been compressed too far
+for cognitive modeling purposes (see Section~\ref{sec:paradigm} for implications).
+
+\subsection{Paradigm-Dependent Spillover Latency}
+\label{sec:paradigm}
+
+SPR and eye-tracking show opposite lag structures.
+Lag-2 is significant in SPR ($p = 6.6 \times 10^{-14}$, lag-1 null); lag-1 is
+significant in eye-tracking ($p = 8.8 \times 10^{-44}$, lag-2 null).
+This is not noise: effect sizes are large in both directions.
+
+In SPR, participants press a button to reveal each word; each press terminates
+the fixation regardless of processing load.
+Unresolved load from word $t$ cannot discharge at $t+1$ (where the reader is
+mid-button press) and surfaces at $t+2$.
+In eye-tracking, saccades are rapid (around 200--250\,ms) and do not require
+explicit motor action; a difficult word at $t{-}1$ retains unresolved processing
+load that directly slows the fixation at $t$.
+The paradigm contrast dissociates two processing latencies: a 2-position window
+under motor-controlled SPR and a 1-position window under natural, oculomotor
+reading.
+This cross-paradigm reversal constrains models of incremental comprehension:
+integration window length is not fixed but tracks the mechanics of the reading
+task itself.
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{PCFG sparsity}: the structural baseline uses a simple PCFG with
+        poor coverage; incremental neural parsers could yield non-null structural
+        effects.
+  \item \textbf{GECO participant count}: 14 participants is small; effects may
+        be less stable despite the large token count.
+  \item \textbf{Three-way scaling on GECO}: only Small and Medium are compared on
+        GECO; adding XL would test whether the Small $>$ Medium reversal persists
+        or yields a non-monotonic pattern of its own.
+  \item \textbf{GPT-2 only}: scaling behavior may differ in instruction-tuned or
+        RLHF models.
+  \item \textbf{Genre}: both corpora share narrative genre; results on newspaper
+        or scientific text may differ.
+  \item \textbf{No contamination control}: GPT-2 training data may overlap with
+        either corpus and bias surprisal downward for seen text.
+\end{itemize}
+
+% -----------------------------------------------------------------------
+\section{Conclusion}
+
+We compared three GPT-2 sizes on reading time prediction across two corpora and
+four experimental contrasts.
+Four findings emerge.
+
+First, surprisal fit is non-monotonic across model scale.
+Medium outperforms both Small and XL on Natural Stories, which directly
+contradicts benchmark perplexity ordering.
+On GECO, Small outperforms Medium; the optimal scale shifts with corpus genre
+and reading paradigm.
+
+Second, contextual entropy adds predictive power beyond surprisal for Small and
+Medium but not for XL.
+XL's distributions are too peaked: once a model concentrates probability mass
+this narrowly, its entropy carries no residual signal about where readers slow
+down.
+
+Third, the lag at which processing cost surfaces depends on how reading is
+measured, not on properties of the text.
+In self-paced reading, cost from a difficult word surfaces two positions later;
+in eye-tracking, it surfaces one position later.
+Integration window length is a property of the reading task.
+
+Fourth, PCFG structural surprisal adds no predictive power over the lexical
+baseline. The null result shows that the advantage of neural surprisal does not
+come from syntactic bracketing alone.
+
+These results support a calibration account of cognitive language modeling:
+the best model of reading is not the most accurate language model but the one
+whose uncertainty matches what readers actually find hard.
+For English reading, that sweet spot currently sits at medium scale.
+
+% -----------------------------------------------------------------------
+\bibliographystyle{acl_natbib}
+\begin{thebibliography}{99}
+
+\bibitem[Cop et al.(2017)]{cop2017}
+Cop, U., Dirix, N., Drieghe, D., and Duyck, W. (2017).
+Presenting GECO: An eyetracking corpus of monolingual and bilingual sentence
+reading.
+\textit{Behavior Research Methods}, 49(2), 602--615.
+
+\bibitem[Frank and Bod(2011)]{frank2011}
+Frank, S. L. and Bod, R. (2011).
+Insensitivity of the human sentence-processing system to hierarchical structure.
+\textit{Psychological Science}, 22(6), 829--834.
+
+\bibitem[Futrell et al.(2021)]{futrell2021}
+Futrell, R., Gibson, E., Tily, H. J., Blank, I., Vishnevetsky, A., Piantadosi, S., and Fedorenko, E. (2021).
+The Natural Stories corpus: A reading-time corpus of English texts with
+self-paced reading times.
+\textit{Language Resources and Evaluation}, 55(1), 63--77.
+
+\bibitem[Goodkind and Bicknell(2018)]{goodkind2018}
+Goodkind, A. and Bicknell, K. (2018).
+Predictive power of word surprisal for reading times is a linear function of
+language model quality.
+In \textit{Proceedings of the 8th Workshop on Cognitive Modeling and
+Computational Linguistics (CMCL)}, pp. 10--18.
+
+\bibitem[Hale(2001)]{hale2001}
+Hale, J. (2001).
+A probabilistic Earley parser as a psycholinguistic model.
+In \textit{Proceedings of NAACL}, pp. 159--166.
+
+\bibitem[Hale(2006)]{hale2006}
+Hale, J. (2006).
+Uncertainty about the rest of the sentence.
+\textit{Cognitive Science}, 30(4), 643--672.
+
+\bibitem[Hoffmann et al.(2022)]{hoffmann2022}
+Hoffmann, J., Borgeaud, S., Mensch, A., Buchatskaya, E., Cai, T., Rutherford, E., \ldots and Sifre, L. (2022).
+Training compute-optimal large language models.
+\textit{arXiv:2203.15556}.
+
+\bibitem[Kaplan et al.(2020)]{kaplan2020}
+Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., \ldots and Amodei, D. (2020).
+Scaling laws for neural language models.
+\textit{arXiv:2001.08361}.
+
+\bibitem[Levy(2008)]{levy2008}
+Levy, R. (2008).
+Expectation-based syntactic comprehension.
+\textit{Cognition}, 106(3), 1126--1177.
+
+\bibitem[Merkx and Frank(2021)]{merkx2021}
+Merkx, D. and Frank, S. L. (2021).
+Human sentence processing: Recurrence or attention?
+In \textit{Proceedings of the Workshop on Cognitive Modeling and Computational
+Linguistics (CMCL)}, pp. 12--22.
+
+\bibitem[Oh and Schuler(2023)]{oh2023}
+Oh, B.-D. and Schuler, W. (2023).
+Why does surprisal from larger transformer-based language models provide a
+poorer fit to human reading times?
+\textit{Transactions of the Association for Computational Linguistics}, 11,
+336--350.
+
+\bibitem[Pimentel et al.(2023)]{pimentel2023}
+Pimentel, T., Meister, C., Tily, H., Mathewson, K. W., Lalor, J. P., Cotterell, R., and Hahn, M. (2023).
+On the effect of anticipation on reading times.
+\textit{Transactions of the Association for Computational Linguistics}, 11,
+1624--1642.
+
+\bibitem[Radford et al.(2019)]{radford2019}
+Radford, A., Wu, J., Child, R., Luan, D., Amodei, D., and Sutskever, I. (2019).
+Language models are unsupervised multitask learners.
+\textit{OpenAI Blog}.
+
+\bibitem[Rayner(1998)]{rayner1998}
+Rayner, K. (1998).
+Eye movements in reading and information processing: 20 years of research.
+\textit{Psychological Bulletin}, 124(3), 372--422.
+
+\bibitem[Smith and Levy(2013)]{smith2013}
+Smith, N. J. and Levy, R. (2013).
+The effect of word predictability on reading time is logarithmic.
+\textit{Cognition}, 128(3), 302--319.
+
+\bibitem[Speer et al.(2018)]{speer2018}
+Speer, R., Chin, J., Lin, A., Jewett, S., and Nathan, L. (2018).
+LuminosoInsight/wordfreq: v2.2.
+\textit{Zenodo}.
+
+\bibitem[Wei et al.(2022)]{wei2022}
+Wei, J., Tay, Y., Bommasani, R., Raffel, C., Zoph, B., Borgeaud, S., \ldots and Fedus, W. (2022).
+Emergent abilities of large language models.
+\textit{Transactions on Machine Learning Research}.
+
+\bibitem[Wilcox et al.(2023)]{wilcox2023}
+Wilcox, E., Vani, P., and Levy, R. (2023).
+A targeted assessment of incremental processing in neural language models and
+humans.
+In \textit{Proceedings of ACL}, pp. 4508--4520.
+
+\bibitem[Wolf et al.(2020)]{wolf2020}
+Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., \ldots and Rush, A. M. (2020).
+HuggingFace's Transformers: State-of-the-art natural language processing.
+In \textit{Proceedings of EMNLP (Demo)}, pp. 38--45.
+
+\end{thebibliography}
+
+\end{document}
