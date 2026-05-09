@@ -232,3 +232,10 @@ outputs/
 *.vrb
 *.bbl
 *.blg
+
+# Large raw GECO data files
+data/raw/geco/
+
+# Large processed data files
+data/processed/geco_reading_times.csv
+data/processed/reading_times.csv
